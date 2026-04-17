@@ -85,7 +85,7 @@ def run_metrics_trino(lender_id, target_date='2026-04-17'):
     final_sql = prepare_sql(raw_sql, lender_id, target_date)
     
     # Create the output table for instalment_delinquency
-    output_location = f"s3a://zakis-parquet-storage/reporting/risk_metrics/instalment_delinquency/lender_id={lender_id}/year={dt.year}/month={dt.month:02d}/day={dt.day:02d}/"
+    output_location = f"s3a://zakis-parquet-storage/reporting/risk_metrics/instalment_delinquency/lender_id={lender_id}/year={dt.year}/month={dt.month:02d}/day={dt.day:02d}/session_{session_id}/"
     
     instalment_delinquency_table = f"instalment_delinquency_{session_id}"
     ctas_sql = f"""
@@ -129,7 +129,7 @@ def run_metrics_trino(lender_id, target_date='2026-04-17'):
                 
                 final_sql = prepare_sql(raw_sql, lender_id, target_date)
                 
-                metric_output_path = f"s3a://zakis-parquet-storage/reporting/{s3_folder}/{m_name}/lender_id={lender_id}/year={dt.year}/month={dt.month:02d}/day={dt.day:02d}/"
+                metric_output_path = f"s3a://zakis-parquet-storage/reporting/{s3_folder}/{m_name}/lender_id={lender_id}/year={dt.year}/month={dt.month:02d}/day={dt.day:02d}/session_{session_id}/"
                 
                 ctas_sql = f"""
                     CREATE TABLE hive.waafir.{m_name}_{session_id}
@@ -149,4 +149,4 @@ def run_metrics_trino(lender_id, target_date='2026-04-17'):
     print("🏁 Trino Metrics processing complete.")
 
 if __name__ == "__main__":
-    run_metrics_trino(lender_id='0d515d41-d15c-4dc5-83e8-276801bf5f15')
+    run_metrics_trino(lender_id='LENDER_20260215211159_62T')

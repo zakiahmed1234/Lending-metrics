@@ -79,5 +79,5 @@ def run_loan_state_duckdb(lender_id, target_date='2026-04-17'):
     print("✅ Loan State Metrics complete.")
 
 if __name__ == "__main__":
-    # Use one of the available lender_ids
-    run_loan_state_duckdb(lender_id='0d515d41-d15c-4dc5-83e8-276801bf5f15')
+    # Use the demo lender ID from our successful upload
+    run_loan_state_duckdb(lender_id='LENDER_20260215211159_62T')
