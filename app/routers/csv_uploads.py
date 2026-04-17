@@ -48,6 +48,20 @@ async def upload_scheduled_repayment_csv(
 ):
     return await upload_csv_file(file, "scheduled_repayments", lender_id)
 
+@router.post("/collateral", response_model=CsvUploadResponse)
+async def upload_collateral_csv(
+    file: UploadFile = File(...),
+    lender_id: str = Depends(get_dual_authentication)
+):
+    return await upload_csv_file(file, "collateral", lender_id)
+
+@router.post("/collateral-valuation", response_model=CsvUploadResponse)
+async def upload_collateral_valuation_csv(
+    file: UploadFile = File(...),
+    lender_id: str = Depends(get_dual_authentication)
+):
+    return await upload_csv_file(file, "collateral_valuation", lender_id)
+
 async def upload_csv_file(
     file: UploadFile,
     csv_type: str,

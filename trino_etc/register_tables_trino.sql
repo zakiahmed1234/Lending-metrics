@@ -154,3 +154,25 @@ WITH (
     external_location = 's3a://zakis-parquet-storage/FakeData/collateral_valuation/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
+
+-- 8. LOAN STATE
+CREATE TABLE IF NOT EXISTS hive.waafir.loan_state (
+    loan_id VARCHAR,
+    period_number BIGINT,
+    period_start VARCHAR,
+    opening_principal DOUBLE,
+    interest_accrued DOUBLE,
+    cash_received DOUBLE,
+    write_off_occurred DOUBLE,
+    closing_principal DOUBLE,
+    lender_id VARCHAR,
+    year VARCHAR,
+    month VARCHAR,
+    day VARCHAR
+)
+WITH (
+    format = 'PARQUET',
+    external_location = 's3a://zakis-parquet-storage/analytics/',
+    partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
+);
+

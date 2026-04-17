@@ -4,9 +4,7 @@ from fastapi import FastAPI
 import uvicorn
 from dotenv import load_dotenv
 
-# Ensure we can import from the current directory's app folder
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
+# Absolute imports for the mirrored app
 from app.routers import csv_uploads
 
 load_dotenv()

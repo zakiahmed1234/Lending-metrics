@@ -13,13 +13,13 @@ logger = logging.getLogger(__name__)
 
 class ParquetQueueService:
     def __init__(self):
-        self.bucket = "zakis-parquet-storage"
-        self.s3_endpoint = "http://localhost:9000"
+        self.bucket = os.getenv("BUCKET_NAME", "zakis-parquet-storage")
+        self.s3_endpoint = os.getenv("S3_ENDPOINT", "http://localhost:9000")
         self.s3_client = boto3.client(
             "s3",
             endpoint_url=self.s3_endpoint,
-            aws_access_key_id="admin",
-            aws_secret_access_key="password123",
+            aws_access_key_id=os.getenv("S3_ACCESS_KEY", "admin"),
+            aws_secret_access_key=os.getenv("S3_SECRET_KEY", "password123"),
             region_name="us-east-1"
         )
 
