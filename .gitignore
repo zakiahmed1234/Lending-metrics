@@ -1,0 +1,22 @@
+# Local Test Data
+FakeData/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Environment
+.env
+venv/
+env/
+
+# Demo Artifacts & Junk Scripts
+generatedata.py
+metric_runner.py
+# data_sender.py  # Kept as a core tool, but can be ignored if desired
