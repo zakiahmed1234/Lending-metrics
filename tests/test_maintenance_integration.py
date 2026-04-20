@@ -3,6 +3,7 @@ import pytest
 import time
 import os
 import subprocess
+from datetime import datetime
 
 # Target the running demo-api container
 API_BASE_URL = "http://127.0.0.1:8000"
@@ -89,7 +90,7 @@ async def test_run_metrics_realistic_flow(client, master_headers):
     ], capture_output=True)
 
     # 3. Run metrics
-    target_date = "2024-01-01"
+    target_date = datetime.now().strftime('%Y-%m-%d')
     # Note: run-metrics endpoint is in the maintenance router
     response = await client.post(f"/maintenance/run-metrics/{lender_id}?target_date={target_date}", headers=master_headers)
     

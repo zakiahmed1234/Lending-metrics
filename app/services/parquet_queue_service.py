@@ -620,10 +620,10 @@ class ParquetQueueService:
                 logger.info(f"Added valid column for scheduled_repayments with default value: true")
             
             # Add date columns for automatic partitioning
-            df['year'] = current_date.year
-            df['month'] = current_date.month
-            df['day'] = current_date.day
-            logger.info(f"Added partitioning columns: year={current_date.year}, month={current_date.month}, day={current_date.day}")
+            df['year'] = str(current_date.year)
+            df['month'] = f"{current_date.month:02d}"
+            df['day'] = f"{current_date.day:02d}"
+            logger.info(f"Added partitioning columns: year={df['year'].iloc[0]}, month={df['month'].iloc[0]}, day={df['day'].iloc[0]}")
             
             # Show final DataFrame info
             logger.info(f"Final DataFrame: {df.shape[0]} rows, {df.shape[1]} columns")
@@ -635,7 +635,7 @@ class ParquetQueueService:
             
             # Create the specific partition path for this data
             current_date = datetime.now()
-            partition_path = f"{table_name}/lender_id={lender_id}/year={current_date.year}/month={current_date.month}/day={current_date.day}/"
+            partition_path = f"{table_name}/lender_id={lender_id}/year={current_date.year}/month={current_date.month:02d}/day={current_date.day:02d}/"
             
             # Check if a file already exists in this partition
             import boto3
@@ -899,10 +899,10 @@ class ParquetQueueService:
                     logger.info(f"Added valid column for scheduled_repayments with default value: true")
                 
                 # Add date columns for automatic partitioning
-                df['year'] = current_date.year
-                df['month'] = current_date.month
-                df['day'] = current_date.day
-                logger.info(f"Added partitioning columns: year={current_date.year}, month={current_date.month}, day={current_date.day}")
+                df['year'] = str(current_date.year)
+                df['month'] = f"{current_date.month:02d}"
+                df['day'] = f"{current_date.day:02d}"
+                logger.info(f"Added partitioning columns: year={df['year'].iloc[0]}, month={df['month'].iloc[0]}, day={df['day'].iloc[0]}")
                 
                 # Show final DataFrame info
                 logger.info(f"Final DataFrame: {df.shape[0]} rows, {df.shape[1]} columns")
@@ -913,7 +913,7 @@ class ParquetQueueService:
                 partition_cols = self._get_partition_columns(table_name, df.columns)
                 
                 # Create the specific partition path for this data
-                partition_path = f"{table_name}/lender_id={lender_id}/year={current_date.year}/month={current_date.month}/day={current_date.day}/"
+                partition_path = f"{table_name}/lender_id={lender_id}/year={current_date.year}/month={current_date.month:02d}/day={current_date.day:02d}/"
                 
                 # Configure boto3 session for awswrangler
                 import boto3

@@ -73,7 +73,7 @@ class BNPLJob:
             self.con.execute(f"""
                 CREATE OR REPLACE VIEW {table} AS 
                 SELECT * FROM read_parquet('{s3_path}', hive_partitioning=1)
-                WHERE make_date(year, month, day) <= CAST('{self.target_date}' AS DATE)
+                WHERE make_date(year::INTEGER, month::INTEGER, day::INTEGER) <= CAST('{self.target_date}' AS DATE)
             """)
 
     def run_recursion(self, sql_file_path='sql/recursive_loan_state.sql'):
