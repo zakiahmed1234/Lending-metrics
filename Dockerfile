@@ -1,27 +1,44 @@
+# syntax=docker/dockerfile:1
+
 FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# Install minimal OS deps and tini for proper signal handling
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tini \
+    ca-certificates \
+    tzdata \
+    curl \
+  && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user
+RUN useradd -ms /bin/bash appuser
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy requirements and install
-COPY requirements.txt .
+# Install Python dependencies first (better layer caching)
+COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the demo code
-COPY . .
+# Copy application code
+COPY app /app/app
+COPY parquet_worker.py /app/parquet_worker.py
+COPY query_processing_worker.py /app/query_processing_worker.py
+COPY README.md /app/README.md
 
-# Environment variables with defaults for Docker network
-ENV S3_ENDPOINT=http://minio:9000
-ENV S3_ACCESS_KEY=admin
-ENV S3_SECRET_KEY=password123
-ENV BUCKET_NAME=zakis-parquet-storage
-ENV PORT=8001
+# Entrypoint and log directory
+COPY docker/entrypoint.sh /app/docker/entrypoint.sh
+RUN mkdir -p /var/log/waafir \
+  && chown -R appuser:appuser /var/log/waafir \
+  && chmod +x /app/docker/entrypoint.sh
 
-EXPOSE 8001
+EXPOSE 8000
 
-# Start the API (following production structure)
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+USER appuser
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/app/docker/entrypoint.sh"]
+CMD ["api"]
+
+

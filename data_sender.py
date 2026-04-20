@@ -1,88 +1,96 @@
 import os
+import csv
 import argparse
 import requests
 import time
 
-# Configuration for Demo
-API_BASE_URL = "http://localhost:8001"
-DEMO_LENDER_API_KEY = "P9s2IrDRGirTadet4VFNVnLnPJxhjUbQ5Rndcc4Pd4o="
+API_BASE_URL = "http://127.0.0.1:8000"
 MASTER_API_KEY = "dog123"
-UPLOAD_RETRIES = 3
+UPLOAD_RETRIES = 5
+RETRY_DELAY = 2 
 
-def upload_csv_file(file_path):
+def create_lender(lender_dir):
+    lender_csv_path = os.path.join(lender_dir, "lender.csv")
+    with open(lender_csv_path, mode='r', encoding='utf-8') as f:
+        lender_payload = next(csv.DictReader(f))
+
+    print(f"\n--- Step 1: Creating Lender ---")
+    headers = {"X-Master-API-Key": MASTER_API_KEY, "Content-Type": "application/json"}
+    
+    response = requests.post(f"{API_BASE_URL}/lenders", headers=headers, json=lender_payload)
+    response.raise_for_status()
+    api_key = response.json().get("data", {}).get("lender_api_key")
+    print(f"[Success] Lender Created.")
+    return api_key
+
+def upload_csv_file(lender_api_key, file_path):
     filename = os.path.basename(file_path).lower()
     
-    # Priority list for matching filenames to endpoints
+    # FIX: Priority list to ensure specific names match before general ones
     mapping = [
         ("collateral_valuation", "collateral-valuation"),
         ("collateral", "collateral"),
-        ("scheduled_repayments", "scheduled-repayment"),
-        ("actual_payments", "payment"),
-        ("borrowers", "borrowers"),
-        ("loans", "loan")
+        ("scheduled", "scheduled-repayment"),
+        ("actual_payment", "payment"),
+        ("borrower", "borrowers"),
+        ("loan", "loan")
     ]
     
-    endpoint_suffix = None
+    # FIX: Iterate through priority list and break on first match
+    endpoint_suffix = "payment"
     for key, suffix in mapping:
         if key in filename:
             endpoint_suffix = suffix
             break
 
-    if not endpoint_suffix:
-        print(f"⚠️ Skipping {filename}: Unknown file type")
-        return False
-
     url = f"{API_BASE_URL}/csv-uploads/{endpoint_suffix}"
-    headers = {
-        "X-API-Key": DEMO_LENDER_API_KEY, 
-        "X-Master-API-Key": MASTER_API_KEY
-    }
+    headers = {"X-API-Key": lender_api_key, "X-Master-API-Key": MASTER_API_KEY}
 
-    print(f"🚀 Sending {filename} to /{endpoint_suffix}...")
+    print(f"[Upload] Sending {filename} to /{endpoint_suffix}")
 
     for attempt in range(1, UPLOAD_RETRIES + 1):
         try:
             with open(file_path, 'rb') as f:
-                response = requests.post(url, headers=headers, files={'file': f}, timeout=60)
+                response = requests.post(url, headers=headers, files={'file': f}, timeout=30)
             
             if response.status_code in [200, 201]:
-                print(f"  ✅ [OK] {filename}")
+                print(f"  [OK] {filename}")
                 return True
             
-            print(f"  ❌ [Attempt {attempt}] Error {response.status_code}: {response.text[:100]}")
+            print(f"  [Attempt {attempt}] Error {response.status_code}: {response.text[:100]}")
             
         except Exception as e:
-            print(f"  ❌ [Attempt {attempt}] Connection issue: {e}")
+            print(f"  [Attempt {attempt}] Connection issue: {e}")
 
-        time.sleep(2)
+        sleep_time = RETRY_DELAY ** attempt
+        print(f"  Waiting {sleep_time}s...")
+        time.sleep(sleep_time)
     
     return False
 
 def main():
-    parser = argparse.ArgumentParser(description="Upload Demo Data to Waafir API")
-    parser.add_argument("--dir", default="FakeData", help="Directory containing CSV files")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("lender_dir")
     args = parser.parse_args()
 
-    if not os.path.exists(args.dir):
-        print(f"🛑 Error: Directory {args.dir} not found.")
-        return
-
-    # Specific order to ensure dependencies are met (though API is sync in demo)
-    order = ["borrowers", "loans", "collateral_valuation", "collateral", "scheduled_repayments", "actual_payments"]
-    all_files = [f for f in os.listdir(args.dir) if f.endswith('.csv')]
+    key = create_lender(args.lender_dir)
     
-    processed_files = set()
+    print("\n[Wait] Giving server 10s to initialize S3 and DB...")
+    time.sleep(3)
 
-    print(f"📡 Starting Data Upload to {API_BASE_URL}...\n")
+    # FIX: Specific 'collateral_valuation' MUST come before 'collateral'
+    order = ["borrower", "loan", "collateral_valuation", "collateral", "scheduled", "actual_payment"]
+    all_files = [f for f in os.listdir(args.lender_dir) if f.endswith('.csv') and f != "lender.csv"]
+    
+    # FIX: Track processed files to prevent 'collateral_valuation' being uploaded twice
+    processed_files = set()
 
     for tag in order:
         matches = [f for f in all_files if tag in f.lower() and f not in processed_files]
         for f in sorted(matches):
-            upload_csv_file(os.path.join(args.dir, f))
+            upload_csv_file(key, os.path.join(args.lender_dir, f))
             processed_files.add(f)
-            time.sleep(0.5) # Slight pause between files
-
-    print(f"\n🏁 Data Sender complete. Use 'docker exec demo-api python metric_runner.py' to process analytics.")
+            time.sleep(2)
 
 if __name__ == "__main__":
     main()

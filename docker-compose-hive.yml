@@ -65,14 +65,20 @@ services:
       dockerfile: Dockerfile
     container_name: demo-api
     ports:
-      - "8001:8001"
+      - "8000:8000"
     environment:
-      - S3_ENDPOINT=http://minio:9000
-      - S3_ACCESS_KEY=admin
-      - S3_SECRET_KEY=password123
-      - BUCKET_NAME=zakis-parquet-storage
-      - API_KEY_ENCRYPTION_KEY=S23ZbDuxom_oSZlcz31Q-E-ec58TmPfJdfQfcAlG-HA=
+      - AWS_ENDPOINT_URL=http://minio:9000
+      - PARQUET_AWS_ENDPOINT_URL=http://minio:9000
+      - AWS_S3_ACCESS_KEY_ID=admin
+      - AWS_S3_SECRET_ACCESS_KEY=password123
+      - AWS_STORAGE_BUCKET_NAME=zakis-parquet-storage
+      - PARQUET_AWS_STORAGE_BUCKET=zakis-parquet-storage
       - MASTER_API_KEY=dog123
+      - API_KEY_ENCRYPTION_KEY=7mbNabufmtwXnRr_itBWkGUpQ1wxrG2U7f_mSUhtVJc=
+      - USE_S3=True
+      - PARQUET_SQS_QUEUE_URL=http://not-used:9324
+    volumes:
+      - ./.env:/app/.env
     depends_on:
       - minio
       - trino
