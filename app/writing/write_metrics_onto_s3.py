@@ -89,17 +89,16 @@ class BNPLAnalyticsJob:
         safe_metric = re.sub(r'[^a-zA-Z0-9_]', '_', metric_name)
         target_table = safe_metric if persistent else f"tmp_{safe_metric}_{int(time.time())}"
         
-        # Drop if persistent and exists to allow reruns
-        if persistent:
-            conn = self._get_trino_conn()
-            cur = conn.cursor()
-            try:
-                cur.execute(f"DROP TABLE IF EXISTS {self.catalog}.{self.schema}.{target_table}")
-                cur.fetchall()
-            except Exception: pass
-            finally:
-                cur.close()
-                conn.close()
+        conn = self._get_trino_conn()
+        cur = conn.cursor()
+
+        # Drop if it exists to allow reruns
+        try:
+            print(f"  > Ensuring {target_table} is dropped...")
+            cur.execute(f"DROP TABLE IF EXISTS {self.catalog}.{self.schema}.{target_table}")
+            cur.fetchall()
+        except Exception as drop_err:
+            print(f"  ⚠️ Warning: Initial drop failed for {target_table}: {drop_err}")
 
         # Trino CTAS syntax
         ctas_sql = f"""
@@ -109,9 +108,6 @@ class BNPLAnalyticsJob:
             external_location = '{s3_output}'
         ) AS {sql}
         """
-        
-        conn = self._get_trino_conn()
-        cur = conn.cursor()
         
         try:
             print(f"  > Executing CTAS for {metric_name} (Table: {target_table})...")
@@ -162,8 +158,9 @@ class BNPLAnalyticsJob:
         stats = {"success": 0, "failed": 0, "empty": 0}
         
         # 1. RUN FOUNDATION FIRST
-        foundation_name = 'instalment_delinquency'
-        priority_file = f'sql/metrics/risk_metrics/{foundation_name}_maker.sql'
+        foundation_base = 'instalment_delinquency'
+        foundation_unique = f"fnd_{foundation_base}_{int(time.time())}"
+        priority_file = f'sql/metrics/risk_metrics/{foundation_base}_maker.sql'
         
         print(f"🔍 Checking foundation file: {priority_file}")
         if not os.path.exists(priority_file):
@@ -173,15 +170,35 @@ class BNPLAnalyticsJob:
                 print(f"❌ Foundation file STILL not found.")
                 return stats
 
-        print(f"📡 Trino Running: {foundation_name} (Foundation)...")
-        success, result = self.run_metric(priority_file, 'risk_metrics', foundation_name, persistent=True)
+        print(f"📡 Trino Running: {foundation_base} (Foundation Table: {foundation_unique})...")
         
-        if not success:
-            print(f"🛑 CRITICAL FAILURE: {result}")
+        with open(priority_file, 'r') as f:
+            raw_sql = f.read().strip().rstrip(';')
+        final_sql = self._prepare_sql(raw_sql)
+        output_path = f"s3a://{self.bucket}/reporting/risk_metrics/{foundation_base}/{self.partition_path}/"
+        
+        # Custom CTAS for unique foundation
+        ctas_sql = f"CREATE TABLE {self.catalog}.{self.schema}.{foundation_unique} WITH (format = 'PARQUET', external_location = '{output_path}') AS {final_sql}"
+        
+        conn = self._get_trino_conn()
+        cur = conn.cursor()
+        try:
+            cur.execute(f"DROP TABLE IF EXISTS {self.catalog}.{self.schema}.{foundation_unique}")
+            cur.fetchall()
+            cur.execute(ctas_sql)
+            cur.fetchall()
+            
+            # Verify row count
+            cur.execute(f"SELECT count(*) FROM {self.catalog}.{self.schema}.{foundation_unique}")
+            rows = cur.fetchone()[0]
+            print(f"✅ Foundation ready. Rows: {rows}")
+            stats["success"] += 1
+        except Exception as e:
+            print(f"🛑 CRITICAL FAILURE in foundation: {e}")
             return stats
-        
-        print(f"✅ Foundation ready. Rows: {result}")
-        stats["success"] += 1
+        finally:
+            cur.close()
+            conn.close()
 
         # 2. RUN ALL OTHER METRICS
         for local_dir, s3_folder in self.report_map:
@@ -191,11 +208,19 @@ class BNPLAnalyticsJob:
                 continue
 
             for file in sorted(os.listdir(local_dir)):
-                if file.endswith(".sql") and "maker" not in file and foundation_name not in file:
+                if file.endswith(".sql") and "maker" not in file and foundation_base not in file:
                     m_name = file.replace(".sql", "")
                     full_path = os.path.join(local_dir, file)
                     print(f"🏃 Running metric: {m_name} from {full_path}")
-                    res, val = self.run_metric(full_path, s3_folder, m_name)
+                    
+                    with open(full_path, 'r') as f:
+                        m_sql = f.read().strip().rstrip(';')
+                    m_sql = self._prepare_sql(m_sql)
+                    # Use unique foundation table name
+                    m_sql = m_sql.replace(foundation_base, foundation_unique)
+                    
+                    m_output = f"s3a://{self.bucket}/reporting/{s3_folder}/{m_name}/{self.partition_path}/"
+                    res, val = self._run_trino_query(m_sql, m_output, m_name)
                     
                     if res:
                         stats["success"] += 1
@@ -205,6 +230,17 @@ class BNPLAnalyticsJob:
                     else:
                         stats["failed"] += 1
                         print(f"  └─ ❌ {m_name.ljust(35)} FAILED: {val}")
+
+        # Cleanup foundation table metadata
+        conn = self._get_trino_conn()
+        cur = conn.cursor()
+        try:
+            cur.execute(f"DROP TABLE IF EXISTS {self.catalog}.{self.schema}.{foundation_unique}")
+            cur.fetchall()
+        except: pass
+        finally:
+            cur.close()
+            conn.close()
 
         print("-" * 50)
         print(f"🏁 Pipeline Finished. Success: {stats['success']} | Empty: {stats['empty']} | Failed: {stats['failed']}")
