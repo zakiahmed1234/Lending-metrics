@@ -99,6 +99,9 @@ services:
       - PARQUET_SYNC_MODE=${PARQUET_SYNC_MODE}
     volumes:
       - ./.env:/app/.env
+      - ./app:/app/app
+      - ./sql:/app/sql
+      - ./duckdb_tmp:/tmp/duckdb_tmp
     depends_on:
       - minio
       - trino

@@ -222,9 +222,34 @@ class BNPLAnalyticsJob:
             except Exception as e:
                 print(f"❌ Failed to upload graphs to S3: {e}")
 
+    def sync_partitions(self):
+        print("🔄 Syncing Trino partitions for all tables...")
+        tables = [
+            'lenders', 'borrowers', 'loans', 'scheduled_repayments',
+            'actual_payments', 'collateral', 'collateral_valuation', 'loan_state'
+        ]
+        
+        conn = self._get_trino_conn()
+        cur = conn.cursor()
+        for table in tables:
+            try:
+                # Trino with Hive catalog uses CALL system.sync_partition_metadata(...)
+                # mode 'ADD' is more efficient as it only adds new partitions
+                query = f"CALL {self.catalog}.system.sync_partition_metadata(schema_name => '{self.schema}', table_name => '{table}', mode => 'ADD')"
+                cur.execute(query)
+                cur.fetchall()
+            except Exception as e:
+                print(f"  ⚠️ Warning syncing {table}: {e}")
+        cur.close()
+        conn.close()
+
     def execute_pipeline(self):
         print("-" * 50)
         print(f"🚀 STARTING METRICS: {self.lender_id} for {self.target_date}")
+        
+        # Sync partitions first so Trino can see the latest S3 data
+        self.sync_partitions()
+        
         stats = {"success": 0, "failed": 0, "empty": 0}
         created_tables = {} # {metric_name: table_name}
         

@@ -20,6 +20,7 @@ class BNPLJob:
         """Initializes DuckDB with S3 access."""
         con = duckdb.connect(database=':memory:')
         con.execute("INSTALL httpfs; LOAD httpfs;")
+        con.execute("SET temp_directory = '/tmp/duckdb_tmp';")
         
         # Get credentials from env
         s3_endpoint = os.getenv('AWS_ENDPOINT_URL', '').replace('http://', '').replace('https://', '')
