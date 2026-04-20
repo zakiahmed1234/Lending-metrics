@@ -11,14 +11,6 @@ case "$1" in
     echo "Starting Waafir API..."
     exec uvicorn app.main:app --host 0.0.0.0 --port 8000
     ;;
-  parquet-worker)
-    echo "Starting Parquet Worker..."
-    exec python parquet_worker.py
-    ;;
-  query-worker)
-    echo "Starting Query Processing Worker..."
-    exec python query_processing_worker.py
-    ;;
   *)
     exec "$@"
     ;;

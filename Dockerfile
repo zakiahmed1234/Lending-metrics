@@ -24,8 +24,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY app /app/app
-COPY parquet_worker.py /app/parquet_worker.py
-COPY query_processing_worker.py /app/query_processing_worker.py
 COPY README.md /app/README.md
 
 # Entrypoint and log directory
@@ -40,5 +38,3 @@ USER appuser
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/docker/entrypoint.sh"]
 CMD ["api"]
-
-

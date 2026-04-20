@@ -175,4 +175,3 @@ WITH (
     external_location = 's3a://zakis-parquet-storage/analytics/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
-

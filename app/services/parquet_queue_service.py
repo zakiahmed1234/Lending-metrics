@@ -22,14 +22,19 @@ class ParquetQueueService:
         self.parquet_bucket = os.getenv("PARQUET_AWS_STORAGE_BUCKET", "dev-waafir-parquet-storage")
         self.session = aioboto3.Session()
         
+        # Sync mode for demo/local testing without SQS
+        self.sync_mode = os.getenv("PARQUET_SYNC_MODE", "true").lower() == "true"
+        
         # Global wr configuration for MinIO/LocalStack
         endpoint_url = os.getenv("AWS_ENDPOINT_URL")
         if endpoint_url:
             wr.config.s3_endpoint_url = endpoint_url
             logger.info(f"Configured awswrangler global s3_endpoint_url: {endpoint_url}")
 
-        if not self.queue_url:
-            logger.warning("PARQUET_SQS_QUEUE_URL not configured - parquet processing will be skipped")
+        if not self.queue_url and not self.sync_mode:
+            logger.warning("PARQUET_SQS_QUEUE_URL not configured and sync_mode is false - parquet processing will be skipped")
+        elif self.sync_mode:
+            logger.info("ParquetQueueService initialized in SYNC mode (direct processing)")
     
     async def _get_sqs_client(self):
         """Get async SQS client"""
@@ -74,24 +79,8 @@ class ParquetQueueService:
         original_filename: Optional[str] = None
     ) -> Optional[str]:
         """
-        Send CSV upload notification to parquet queue
-        
-        Args:
-            table_name: Name of the table (e.g., 'borrowers')
-            file_path_on_s3: S3 path of the uploaded CSV file
-            lender_id: Lender ID
-            upload_id: CSV upload record ID
-            csv_type: Type of CSV (table name)
-            type: Type of file (e.g., 'csv')
-            original_filename: Original uploaded filename
-            
-        Returns:
-            Message ID if successful, None otherwise
+        Send CSV upload notification to parquet queue or process directly if in sync mode
         """
-        if not self.queue_url:
-            logger.warning("PARQUET_SQS_QUEUE_URL not configured - skipping parquet notification")
-            return None
-        
         message_id = str(uuid.uuid4())
         
         # Create the payload as specified - convert all values to strings to ensure JSON serialization
@@ -106,6 +95,16 @@ class ParquetQueueService:
             'message_id': message_id,
             'original_filename': str(original_filename) if original_filename else None
         }
+
+        if self.sync_mode:
+            logger.info(f"SYNC MODE: Directly processing CSV to Parquet for {table_name}")
+            # Use background task for direct processing to not block the API
+            asyncio.create_task(self.process_csv_to_parquet(payload))
+            return message_id
+
+        if not self.queue_url:
+            logger.warning("PARQUET_SQS_QUEUE_URL not configured - skipping parquet notification")
+            return None
         
         try:
             async with await self._get_sqs_client() as sqs:
@@ -160,21 +159,8 @@ class ParquetQueueService:
         message_type: str = 'json'
     ) -> Optional[str]:
         """
-        Send JSON message to parquet queue for processing
-        
-        Args:
-            table_name: Name of the table (e.g., 'borrowers', 'loans')
-            lender_id: Lender ID
-            payload: The actual data payload to be processed
-            message_type: Type of message ('json' for individual, 'bulk' for bulk operations)
-            
-        Returns:
-            Message ID if successful, None otherwise
+        Send JSON message to parquet queue for processing or process directly if in sync mode
         """
-        if not self.queue_url:
-            logger.warning("PARQUET_SQS_QUEUE_URL not configured - skipping JSON message")
-            return None
-        
         message_id = str(uuid.uuid4())
         
         # Create the payload for parquet processing
@@ -186,6 +172,19 @@ class ParquetQueueService:
             'message_id': message_id,
             'timestamp': datetime.utcnow().isoformat()
         }
+
+        if self.sync_mode:
+            logger.info(f"SYNC MODE: Directly processing JSON to Parquet for {table_name} ({message_type})")
+            # Process synchronously as it's typically faster for JSON payloads
+            if message_type == 'loan_adjust':
+                await self.process_loan_adjustment_to_parquet(message_payload)
+            else:
+                await self.process_json_to_parquet(message_payload)
+            return message_id
+
+        if not self.queue_url:
+            logger.warning("PARQUET_SQS_QUEUE_URL not configured - skipping JSON message")
+            return None
         
         try:
             async with await self._get_sqs_client() as sqs:

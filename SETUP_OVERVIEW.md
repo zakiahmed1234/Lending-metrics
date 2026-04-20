@@ -26,7 +26,7 @@ The demo application follows the **exact architectural patterns** of the product
 - **`app/routers/csv_uploads.py`**: Endpoints for Borrowers, Loans, Payments, and Scheduled Repayments.
 - **`app/services/`**:
   - `csv_validation_service.py`: Strict schema and data type validation (mirrored from production).
-  - `parquet_queue_service.py`: Reorganizes data into Hive-style partitions (`lender_id=X/year=Y/month=M/day=D/`).
+  - `parquet_queue_service.py`: Synchronously reorganizes data into Hive-style partitions (`lender_id=X/year=Y/month=M/day=D/`).
   - `api_key_service.py`: Handles encrypted API key decryption and authentication.
 - **`app/writing/`**:
   - `recursive_engine.py` (**DuckDB**): The high-performance engine that calculates cumulative loan states (Opening/Closing Principal, Interest Accrued).

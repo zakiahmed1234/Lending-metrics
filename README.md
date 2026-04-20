@@ -112,13 +112,15 @@ Logs are written inside the container to /var/log/waafir and can be mounted loca
 Waafir-API/
 ├── app/                          # FastAPI app
 ├── docker/                       # Entrypoint
-├── parquet_worker.py             # Parquet queue worker
-├── query_processing_worker.py    # Query processing worker
 ├── .env                          # Environment variables
 ├── .dockerignore
 ├── Dockerfile
 ├── requirements.txt
 └── README.md
+
+
+(if you clean slate the s3 bucket you need to reload table creation)
+�─ README.md
 
 
 (if you clean slate the s3 bucket you need to reload table creation)
