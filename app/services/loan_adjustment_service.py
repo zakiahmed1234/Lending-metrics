@@ -24,10 +24,10 @@ class LoanAdjustmentService:
         self.aws_access_key_id = os.getenv('AWS_ACCESS_KEY_ID')
         self.aws_secret_access_key = os.getenv('AWS_SECRET_ACCESS_KEY')
         self.aws_region = os.getenv('AWS_REGION', 'eu-central-1')
-        self.database_name = 'waafir_analytics'
-        self.parquet_bucket = os.getenv('PARQUET_AWS_STORAGE_BUCKET', 'dev-waafir-parquet-storage')
+        self.database_name = 'demo_analytics'
+        self.parquet_bucket = os.getenv('PARQUET_AWS_STORAGE_BUCKET', 'dev-demo-parquet-storage')
         self.s3_output_location = f's3://{self.parquet_bucket}/athena-temp-results/'
-        self.athena_workgroup = os.getenv('ATHENA_WORKGROUP_NAME', 'Waafir-Live-workgroup')
+        self.athena_workgroup = os.getenv('ATHENA_WORKGROUP_NAME', 'Demo-Live-workgroup')
         
         # Initialize AWS clients
         self.athena_client = boto3.client(

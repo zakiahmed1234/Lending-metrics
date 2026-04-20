@@ -34,7 +34,7 @@ logging.basicConfig(
 )
 
 app = FastAPI(
-    title="Waafir Data Monitoring & Analysis API",
+    title="Demo Data Monitoring & Analysis API",
     description="FastAPI application for financial data monitoring and analysis with SQS queue processing. Regular endpoints require lender API key authentication, while administrative endpoints (like creating lenders) require master API key authentication via X-Master-API-Key header. CSV endpoints require both X-API-Key and X-Master-API-Key headers.",
     version="1.0.0",
     docs_url="/docs",
@@ -100,7 +100,7 @@ app.add_exception_handler(RequestValidationError, create_validation_exception_ha
 @app.on_event("startup")
 async def startup():
     """Application startup event (DB-less)"""
-    logging.info("Waafir Data Monitoring & Analysis API started successfully (DB-less mode)")
+    logging.info("Demo Data Monitoring & Analysis API started successfully (DB-less mode)")
     # Record start time for uptime reporting
     try:
         app.state.started_at_utc = datetime.utcnow()
@@ -110,7 +110,7 @@ async def startup():
 @app.on_event("shutdown")
 async def shutdown():
     """Application shutdown event (DB-less)"""
-    logging.info("Waafir Data Monitoring & Analysis API shutdown complete")
+    logging.info("Demo Data Monitoring & Analysis API shutdown complete")
 
 @app.get("/", include_in_schema=False)
 async def root():

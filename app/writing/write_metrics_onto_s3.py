@@ -22,7 +22,7 @@ class BNPLAnalyticsJob:
         
         # 2. AWS Configuration
         self.bucket = os.getenv('PARQUET_AWS_STORAGE_BUCKET')
-        self.database = os.getenv('ATHENA_DATABASE', 'waafir_analytics')
+        self.database = os.getenv('ATHENA_DATABASE', 'demo_analytics')
         self.endpoint_url = os.getenv('AWS_ENDPOINT_URL')
         
         client_kwargs = {

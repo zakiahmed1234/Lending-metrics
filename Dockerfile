@@ -28,8 +28,8 @@ COPY README.md /app/README.md
 
 # Entrypoint and log directory
 COPY docker/entrypoint.sh /app/docker/entrypoint.sh
-RUN mkdir -p /var/log/waafir \
-  && chown -R appuser:appuser /var/log/waafir \
+RUN mkdir -p /var/log/demo \
+  && chown -R appuser:appuser /var/log/demo \
   && chmod +x /app/docker/entrypoint.sh
 
 EXPOSE 8000

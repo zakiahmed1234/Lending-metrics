@@ -1,6 +1,6 @@
-# Testing Suite for Waafir High-Fidelity Demo
+# Testing Suite for Demo High-Fidelity Demo
 
-This directory contains a comprehensive testing suite designed to ensure the reliability and correctness of the Waafir Demo infrastructure. The tests are categorized into three levels: Unit, Integration, and End-to-End (E2E).
+This directory contains a comprehensive testing suite designed to ensure the reliability and correctness of the Demo Demo infrastructure. The tests are categorized into three levels: Unit, Integration, and End-to-End (E2E).
 
 ---
 

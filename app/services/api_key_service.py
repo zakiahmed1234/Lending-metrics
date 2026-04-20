@@ -24,7 +24,7 @@ class ApiKeyService:
         self.cipher = Fernet(self.encryption_key.encode())
         
         # Parquet/S3 configs
-        self.parquet_bucket = os.getenv("PARQUET_AWS_STORAGE_BUCKET", "dev-waafir-parquet-storage")
+        self.parquet_bucket = os.getenv("PARQUET_AWS_STORAGE_BUCKET", "dev-demo-parquet-storage")
         self.aws_region = os.getenv("AWS_REGION", "us-east-1")
 
         # Global wr configuration for MinIO/LocalStack

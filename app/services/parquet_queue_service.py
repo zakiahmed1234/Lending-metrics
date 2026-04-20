@@ -19,7 +19,7 @@ class ParquetQueueService:
     def __init__(self):
         self.region_name = os.getenv("AWS_REGION", "us-east-1")
         self.queue_url = os.getenv("PARQUET_SQS_QUEUE_URL")
-        self.parquet_bucket = os.getenv("PARQUET_AWS_STORAGE_BUCKET", "dev-waafir-parquet-storage")
+        self.parquet_bucket = os.getenv("PARQUET_AWS_STORAGE_BUCKET", "dev-demo-parquet-storage")
         self.session = aioboto3.Session()
         
         # Sync mode for demo/local testing without SQS

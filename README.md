@@ -1,4 +1,4 @@
-# Waafir API & Metrics
+# Demo API & Metrics
 
 A FastAPI-based, DB-less API that writes all data to Parquet via SQS.
 API endpoints enqueue JSON/CSV payloads to an SQS queue; a Parquet worker converts payloads to Parquet on S3.
@@ -22,7 +22,7 @@ cp .env.example .env
 
 ### 2. Build Image
 
-docker build -t waafir-api:latest .
+docker build -t demo-api:latest .
 
 ### 3. Create Logs Directory (mounted into container)
 
@@ -40,13 +40,13 @@ The container runs:
 
 The API listens on API_PORT (default: 8001).
 
-docker run -d --name waafir-api \
+docker run -d --name demo-api \
   --restart unless-stopped \
   --env-file .env \
   -e UVICORN_WORKERS=2 \
   -p 8001:8000 \
-  -v ./logs:/var/log/waafir \
-  waafir-api:latest
+  -v ./logs:/var/log/demo \
+  demo-api:latest
 
 ### Health Check
 
@@ -80,7 +80,7 @@ All writes go directly to S3 as Parquet files via the Parquet worker.
 
 ## Logs
 
-Logs are written inside the container to /var/log/waafir and can be mounted locally to ./logs.
+Logs are written inside the container to /var/log/demo and can be mounted locally to ./logs.
 
 - API:
   - api.stdout.log
@@ -109,7 +109,7 @@ Logs are written inside the container to /var/log/waafir and can be mounted loca
 
 ## Project Structure
 
-Waafir-API/
+Demo-API/
 ├── app/                          # FastAPI app
 ├── docker/                       # Entrypoint
 ├── .env                          # Environment variables

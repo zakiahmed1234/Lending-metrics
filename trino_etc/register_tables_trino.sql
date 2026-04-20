@@ -1,9 +1,9 @@
 -- Create Schema in Hive Catalog
-CREATE SCHEMA IF NOT EXISTS hive.waafir 
+CREATE SCHEMA IF NOT EXISTS hive.demo 
 WITH (location = 's3a://zakis-parquet-storage/warehouse/');
 
 -- 1. LENDERS
-CREATE TABLE IF NOT EXISTS hive.waafir.lenders (
+CREATE TABLE IF NOT EXISTS hive.demo.lenders (
     startup_id VARCHAR,
     lender_name VARCHAR,
     country VARCHAR,
@@ -20,7 +20,7 @@ WITH (
 );
 
 -- 2. BORROWERS
-CREATE TABLE IF NOT EXISTS hive.waafir.borrowers (
+CREATE TABLE IF NOT EXISTS hive.demo.borrowers (
     borrower_id VARCHAR,
     borrower_type VARCHAR,
     gender VARCHAR,
@@ -47,7 +47,7 @@ WITH (
 );
 
 -- 3. LOANS
-CREATE TABLE IF NOT EXISTS hive.waafir.loans (
+CREATE TABLE IF NOT EXISTS hive.demo.loans (
     loan_id VARCHAR,
     borrower_id VARCHAR,
     product_type VARCHAR,
@@ -78,7 +78,7 @@ WITH (
 );
 
 -- 4. SCHEDULED REPAYMENTS
-CREATE TABLE IF NOT EXISTS hive.waafir.scheduled_repayments (
+CREATE TABLE IF NOT EXISTS hive.demo.scheduled_repayments (
     loan_id VARCHAR,
     scheduled_instalment_date VARCHAR,
     scheduled_principal DOUBLE,
@@ -97,7 +97,7 @@ WITH (
 );
 
 -- 5. ACTUAL PAYMENTS
-CREATE TABLE IF NOT EXISTS hive.waafir.actual_payments (
+CREATE TABLE IF NOT EXISTS hive.demo.actual_payments (
     payment_id VARCHAR,
     loan_id VARCHAR,
     actual_payment_date VARCHAR,
@@ -121,7 +121,7 @@ WITH (
 );
 
 -- 6. COLLATERAL
-CREATE TABLE IF NOT EXISTS hive.waafir.collateral (
+CREATE TABLE IF NOT EXISTS hive.demo.collateral (
     collateral_id VARCHAR,
     loan_id VARCHAR,
     collateral_type VARCHAR,
@@ -138,7 +138,7 @@ WITH (
 );
 
 -- 7. COLLATERAL VALUATION
-CREATE TABLE IF NOT EXISTS hive.waafir.collateral_valuation (
+CREATE TABLE IF NOT EXISTS hive.demo.collateral_valuation (
     valuation_id VARCHAR,
     collateral_id VARCHAR,
     valuation_date VARCHAR,
@@ -156,7 +156,7 @@ WITH (
 );
 
 -- 8. LOAN STATE
-CREATE TABLE IF NOT EXISTS hive.waafir.loan_state (
+CREATE TABLE IF NOT EXISTS hive.demo.loan_state (
     loan_id VARCHAR,
     period_number BIGINT,
     period_start VARCHAR,
