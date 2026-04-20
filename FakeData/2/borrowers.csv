@@ -1,0 +1,51 @@
+borrower_id,borrower_type,gender,age,location_details,location_city,location_state_province,location_country,borrower_name,education_level,occupation,num_dependents,income_amount,income_currency
+fe2935b2-9793-4bc6-8731-fb6c0ffc8ddb,Individual,Male,36,715 Main St,Toronto,NY,GB,Borrower_f9e607,Bachelors,Engineer,1,51277.36,USD
+45e67e03-dbdc-410b-888e-7d53a3970398,SME,Other,21,900 Main St,Toronto,NY,GB,Borrower_1fcea4,Bachelors,Engineer,4,85349.72,USD
+f18b0e0d-af4c-449f-bbca-543b470fd75a,SME,Other,70,91 Main St,Toronto,London,GB,Borrower_fe1aa1,Masters,Engineer,1,55488.63,USD
+08010250-d9df-410a-bdeb-8adb8c80b478,SME,Female,36,602 Main St,Toronto,ON,GB,Borrower_4882f5,PhD,Farmer,2,83435.21,USD
+1aa4f52a-3e67-4a4e-a8f8-905dd295bf3c,Individual,Female,53,718 Main St,London,NY,GB,Borrower_49f7a0,Bachelors,Engineer,4,63219.17,USD
+84708fcd-7ee2-45cb-a510-5ca8e2189fc3,SME,Male,34,990 Main St,Toronto,ON,GB,Borrower_47e887,PhD,Teacher,3,41322.65,USD
+9f811568-419e-4ee6-85fc-53c54f6a265c,SME,Other,22,461 Main St,New York,ON,GB,Borrower_6f9d37,Masters,Engineer,1,112030.71,USD
+9a2e83a8-f641-4a5f-95aa-1a6a1cea83cf,Individual,Male,39,795 Main St,London,ON,GB,Borrower_42f60b,Bachelors,Teacher,4,96906.59,USD
+ba2874a1-cecf-47ac-9487-2f6ba0e3e009,SME,Other,66,641 Main St,London,ON,GB,Borrower_7c69f5,Masters,Farmer,4,34549.36,USD
+4ce319c3-9704-4127-9d06-7ef77a128e42,SME,Female,20,936 Main St,London,ON,GB,Borrower_d83ca4,Bachelors,Engineer,3,81085.15,USD
+f04e1021-c96a-4202-a47a-d168320cc9e4,Individual,Male,45,574 Main St,New York,London,GB,Borrower_fbd6a3,Bachelors,Teacher,1,30431.31,USD
+4b3eb77e-da1a-401b-b302-e98336e58cad,SME,Female,68,181 Main St,New York,ON,GB,Borrower_ff07aa,Masters,Teacher,4,25372.18,USD
+1c32880f-65d1-4f2b-9190-a3bea90fe2a5,SME,Other,48,488 Main St,New York,London,GB,Borrower_23abd1,PhD,Teacher,1,100635.31,USD
+c5d2ff78-6f3f-42d1-860b-3faccc8fc863,Individual,Female,46,715 Main St,London,ON,GB,Borrower_148832,Masters,Engineer,4,40728.39,USD
+cfb44ded-bd7a-4361-9e15-61e11510007f,SME,Male,37,104 Main St,London,ON,GB,Borrower_6bba03,Bachelors,Teacher,4,75722.74,USD
+9e4c607b-f562-438a-b93d-bf28987c4999,Individual,Female,39,846 Main St,London,London,GB,Borrower_735963,Masters,Engineer,3,76141.74,USD
+6454a8c6-86a9-4894-8043-8c652634fcc6,Individual,Female,42,609 Main St,New York,NY,GB,Borrower_b979b9,Bachelors,Teacher,2,47565.14,USD
+5aceb776-43e2-4ca0-b273-b9dba15d7562,SME,Male,56,499 Main St,Toronto,NY,GB,Borrower_433b1a,Bachelors,Engineer,4,83966.98,USD
+84107a96-4228-458a-a7a7-0ba97589c7a3,SME,Female,68,660 Main St,New York,ON,GB,Borrower_0347af,Masters,Farmer,4,95775.05,USD
+0e410975-8f25-407e-937c-b9c73ab025ee,Individual,Other,59,368 Main St,New York,London,GB,Borrower_90a3c5,Masters,Farmer,3,87194.68,USD
+5e12f8cd-74c5-42d3-bb65-fa9da2b8172b,Individual,Other,51,76 Main St,Toronto,NY,GB,Borrower_c688e0,Masters,Farmer,5,40868.9,USD
+5261c805-6585-44f9-a392-7e5d3655b16c,Individual,Male,50,243 Main St,London,London,GB,Borrower_6a70c2,Bachelors,Farmer,5,49239.59,USD
+6dc9502d-5f8b-40d2-b718-1b4eda084c85,SME,Other,46,196 Main St,London,ON,GB,Borrower_66541b,PhD,Farmer,0,86181.55,USD
+5e21dbb8-97de-4b56-8908-5f1b74d49cbe,Individual,Male,43,888 Main St,New York,NY,GB,Borrower_3804d3,Bachelors,Engineer,1,35319.18,USD
+bbe0b373-41d1-48b0-9072-fb044a19c88c,SME,Male,40,70 Main St,Toronto,London,GB,Borrower_891353,PhD,Teacher,1,82214.14,USD
+ed21f41b-5c85-4e32-a24a-4bb0f34e78ba,Individual,Male,49,941 Main St,London,NY,GB,Borrower_d53639,Masters,Farmer,0,37657.72,USD
+bce0a14c-b246-49e0-b7b1-7888f94b6e34,Individual,Male,68,13 Main St,New York,NY,GB,Borrower_db7013,Masters,Farmer,4,75658.41,USD
+c503ce82-4150-4a3c-87bf-3b990adff1d3,SME,Male,42,657 Main St,New York,London,GB,Borrower_85ee6e,PhD,Farmer,3,117864.86,USD
+6645ac42-d20a-4936-b9a0-515a0131f4a5,Individual,Female,42,559 Main St,New York,NY,GB,Borrower_7cfe58,Masters,Farmer,3,28324.25,USD
+12c2624a-8e27-4f1a-902f-99325a0052da,Individual,Female,35,508 Main St,New York,ON,GB,Borrower_6576de,PhD,Farmer,0,72474.93,USD
+d4691fda-4258-4253-aea6-9818972c9101,Individual,Male,22,198 Main St,New York,ON,GB,Borrower_a3e0d4,Masters,Teacher,2,55330.88,USD
+f0053a54-576d-4ab1-83b3-892192c2e91a,SME,Other,62,939 Main St,Toronto,NY,GB,Borrower_553f60,Bachelors,Teacher,2,109202.16,USD
+5d14dc90-1998-4ab7-949b-c5731148765b,Individual,Female,48,125 Main St,London,NY,GB,Borrower_3280ac,Bachelors,Farmer,3,45543.55,USD
+7e587482-ab54-4dd6-8df9-82ced3802891,Individual,Female,24,397 Main St,London,ON,GB,Borrower_18d1ff,PhD,Teacher,1,54565.57,USD
+2082acb7-45a1-4e29-b76b-259cb992567a,SME,Male,44,983 Main St,London,NY,GB,Borrower_0a7ac7,Masters,Engineer,1,36999.38,USD
+10a77d63-55c5-40d3-856b-8fe2a1646780,Individual,Male,19,90 Main St,London,NY,GB,Borrower_af5e01,Bachelors,Engineer,5,60903.93,USD
+f715a667-2405-4a9b-b72b-e75f3d0477bd,SME,Female,35,62 Main St,Toronto,ON,GB,Borrower_5175cc,PhD,Engineer,1,69521.97,USD
+56d2ce89-38ca-4814-a9bc-53d36a9276eb,Individual,Other,30,867 Main St,London,ON,GB,Borrower_cf08b3,PhD,Teacher,4,95888.43,USD
+e59868ef-6218-4c83-92e9-6c32944f1683,SME,Male,33,100 Main St,Toronto,London,GB,Borrower_7c9c68,PhD,Engineer,3,72143.24,USD
+bb3e685f-41d9-47b3-ac68-d4e2655ad89d,Individual,Other,35,592 Main St,New York,London,GB,Borrower_0f31a0,Masters,Engineer,0,47446.75,USD
+95e4b7ca-5086-4208-a02b-f05982c6e402,SME,Male,33,638 Main St,London,ON,GB,Borrower_2f1662,PhD,Farmer,3,40127.15,USD
+344fd7de-409a-44d7-a342-992283a8065f,SME,Other,55,664 Main St,London,London,GB,Borrower_af539d,Bachelors,Farmer,3,52203.74,USD
+af3817b0-3b63-4f08-b429-0632f77b1c57,Individual,Other,42,463 Main St,Toronto,ON,GB,Borrower_ff938c,PhD,Engineer,2,32141.15,USD
+6ddf2e45-93af-420d-bf9b-9743859fa95d,Individual,Female,50,630 Main St,New York,London,GB,Borrower_4724be,PhD,Teacher,3,25991.22,USD
+3e7ee64f-2551-4c9b-8323-1ad513cf3064,Individual,Male,27,861 Main St,Toronto,NY,GB,Borrower_388572,Bachelors,Engineer,3,40744.42,USD
+23bcad31-3afd-431a-8217-33459e193525,Individual,Other,59,778 Main St,Toronto,NY,GB,Borrower_1abaa9,PhD,Farmer,3,73978.01,USD
+ecee62fa-6802-4501-85a8-1a72a5f250a9,Individual,Male,65,626 Main St,Toronto,ON,GB,Borrower_1c2033,PhD,Engineer,4,70479.13,USD
+962333ec-a63e-4c49-80f0-faf471a3a6c9,Individual,Female,40,438 Main St,Toronto,ON,GB,Borrower_d11b82,Bachelors,Engineer,2,24413.01,USD
+32c55d5a-b51d-49c4-9276-ba7a49363c32,Individual,Male,27,493 Main St,New York,NY,GB,Borrower_8930e3,Masters,Teacher,0,95221.91,USD
+101a744d-ce1d-4bd6-adaa-5c916d14a8ef,SME,Other,29,350 Main St,New York,London,GB,Borrower_c29794,PhD,Engineer,3,38356.77,USD
