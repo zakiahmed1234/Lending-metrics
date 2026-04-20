@@ -107,7 +107,7 @@ class ParquetQueueService:
             return None
         
         try:
-            async with await self._get_sqs_client() as sqs:
+            async with self._get_sqs_client() as sqs:
                 message_attributes = {
                     'TableName': {
                         'StringValue': str(table_name),
@@ -187,7 +187,7 @@ class ParquetQueueService:
             return None
         
         try:
-            async with await self._get_sqs_client() as sqs:
+            async with self._get_sqs_client() as sqs:
                 message_attributes = {
                     'TableName': {
                         'StringValue': str(table_name),
@@ -1649,7 +1649,7 @@ class ParquetQueueService:
         while True:
             try:
                 # Receive messages from queue (one at a time)
-                async with await self._get_sqs_client() as sqs:
+                async with self._get_sqs_client() as sqs:
                     response = await sqs.receive_message(
                         QueueUrl=self.queue_url,
                         MaxNumberOfMessages=1,
@@ -1738,6 +1738,40 @@ class ParquetQueueService:
     async def is_enabled(self) -> bool:
         """Check if parquet queue is enabled"""
         return bool(self.queue_url)
+
+    async def delete_all_objects(self) -> int:
+        """
+        Delete all objects in the configured parquet S3 bucket.
+        Useful for resetting the demo environment.
+        """
+        deleted_count = 0
+        try:
+            async with self._get_s3_client() as s3_client:
+                continuation_token = None
+                while True:
+                    list_kwargs = {'Bucket': self.parquet_bucket}
+                    if continuation_token:
+                        list_kwargs['ContinuationToken'] = continuation_token
+                    
+                    response = await s3_client.list_objects_v2(**list_kwargs)
+                    if 'Contents' in response:
+                        objects_to_delete = [{'Key': obj['Key']} for obj in response['Contents']]
+                        if objects_to_delete:
+                            await s3_client.delete_objects(
+                                Bucket=self.parquet_bucket,
+                                Delete={'Objects': objects_to_delete}
+                            )
+                            deleted_count += len(objects_to_delete)
+                    
+                    if not response.get('IsTruncated'):
+                        break
+                    continuation_token = response.get('NextContinuationToken')
+                
+                logger.info(f"Successfully deleted {deleted_count} objects from s3://{self.parquet_bucket}")
+                return deleted_count
+        except Exception as e:
+            logger.error(f"Failed to delete all objects from parquet bucket: {str(e)}")
+            raise
 
 # Global parquet queue service instance
 parquet_queue_service = ParquetQueueService()

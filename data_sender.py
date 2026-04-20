@@ -19,9 +19,10 @@ def create_lender(lender_dir):
     
     response = requests.post(f"{API_BASE_URL}/lenders", headers=headers, json=lender_payload)
     response.raise_for_status()
+    lender_id = response.json().get("resource_id")
     api_key = response.json().get("data", {}).get("lender_api_key")
-    print(f"[Success] Lender Created.")
-    return api_key
+    print(f"[Success] Lender Created: {lender_id}")
+    return api_key, lender_id
 
 def upload_csv_file(lender_api_key, file_path):
     filename = os.path.basename(file_path).lower()
@@ -73,7 +74,7 @@ def main():
     parser.add_argument("lender_dir")
     args = parser.parse_args()
 
-    key = create_lender(args.lender_dir)
+    key, lender_id = create_lender(args.lender_dir)
     
     print("\n[Wait] Giving server 10s to initialize S3 and DB...")
     time.sleep(3)

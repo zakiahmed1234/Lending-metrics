@@ -11,7 +11,8 @@ from app.routers import (
     lenders, 
     loans, 
     payments,
-    csv_uploads
+    csv_uploads,
+    maintenance
 )
 from app.middleware import (
     ErrorHandlingMiddleware, 
@@ -78,6 +79,9 @@ def custom_openapi():
                 # CSV upload endpoints use both keys
                 elif path.startswith("/csv-uploads"):
                     operation["security"] = [{"LenderApiKey": [], "MasterApiKey": []}]
+                # Maintenance endpoints use MasterApiKey only
+                elif path.startswith("/maintenance"):
+                    operation["security"] = [{"MasterApiKey": []}]
                 # Other endpoints use LenderApiKey only
                 elif path not in ["/health", "/docs", "/redoc", "/openapi.json"]:
                     operation["security"] = [{"LenderApiKey": []}]
@@ -202,4 +206,6 @@ app.include_router(borrowers.router)
 app.include_router(lenders.router)
 app.include_router(loans.router)
 app.include_router(payments.router)
-app.include_router(csv_uploads.router) 
+app.include_router(csv_uploads.router)
+app.include_router(maintenance.router)
+ 

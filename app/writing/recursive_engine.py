@@ -20,10 +20,24 @@ class BNPLJob:
         """Initializes DuckDB with S3 access."""
         con = duckdb.connect(database=':memory:')
         con.execute("INSTALL httpfs; LOAD httpfs;")
+        
+        # Get credentials from env
+        s3_endpoint = os.getenv('AWS_ENDPOINT_URL', '').replace('http://', '').replace('https://', '')
+        s3_access_key = os.getenv('AWS_S3_ACCESS_KEY_ID') or os.getenv('AWS_ACCESS_KEY_ID')
+        s3_secret_key = os.getenv('AWS_S3_SECRET_ACCESS_KEY') or os.getenv('AWS_SECRET_ACCESS_KEY')
+        s3_use_ssl = 'false' if 'http://' in os.getenv('AWS_ENDPOINT_URL', '') else 'true'
+        
+        print(f"🔧 Configuring DuckDB S3 (Endpoint: {s3_endpoint}, Region: {self.region}, SSL: {s3_use_ssl})")
+        
         con.execute(f"""
             CREATE OR REPLACE SECRET (
-                TYPE S3, PROVIDER credential_chain, CHAIN 'env',
-                REGION '{self.region}'
+                TYPE S3,
+                KEY_ID '{s3_access_key}',
+                SECRET '{s3_secret_key}',
+                ENDPOINT '{s3_endpoint}',
+                REGION '{self.region}',
+                USE_SSL {s3_use_ssl},
+                URL_STYLE 'path'
             );
         """)
         return con

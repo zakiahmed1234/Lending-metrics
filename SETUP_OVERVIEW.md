@@ -67,6 +67,14 @@ Currently, the analytics components are run as standalone scripts. You can trigg
    docker exec demo-api python -m app.writing.write_metrics_onto_s3
    ```
 
+### **Step E: Maintenance via API**
+The API provides administrative endpoints for environment management:
+
+- **Clear All Data**: `POST /maintenance/clear-minio` (Requires `X-Master-API-Key`)
+  - Deletes all objects from both the CSV and Parquet buckets.
+- **Run Metrics**: `POST /maintenance/run-metrics/{lender_id}` (Requires `X-Master-API-Key`)
+  - Remotely triggers the DuckDB and Trino pipeline for a specific lender.
+
 ---
 
 ## 4. SQL Analytics & Metrics (`sql/`)

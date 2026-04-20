@@ -394,5 +394,49 @@ class S3Service:
 
         except Exception as e:
             logger.error(f"Failed to delete file from S3: {str(e)}")
-            raise 
+            raise
+
+    async def delete_all_objects(self) -> int:
+        """
+        Delete all objects in the configured S3 bucket.
+        Useful for resetting the demo environment.
+        """
+        if not self.use_s3:
+            logger.warning("S3 is disabled. Global deletion skipped.")
+            return 0
+
+        session = self._get_s3_session()
+        client_kwargs = {
+            'verify': self.verify_ssl,
+            'endpoint_url': self.endpoint_url
+        }
+
+        deleted_count = 0
+        try:
+            async with session.client('s3', **client_kwargs) as s3_client:
+                continuation_token = None
+                while True:
+                    list_kwargs = {'Bucket': self.bucket_name}
+                    if continuation_token:
+                        list_kwargs['ContinuationToken'] = continuation_token
+                    
+                    response = await s3_client.list_objects_v2(**list_kwargs)
+                    if 'Contents' in response:
+                        objects_to_delete = [{'Key': obj['Key']} for obj in response['Contents']]
+                        if objects_to_delete:
+                            await s3_client.delete_objects(
+                                Bucket=self.bucket_name,
+                                Delete={'Objects': objects_to_delete}
+                            )
+                            deleted_count += len(objects_to_delete)
+                    
+                    if not response.get('IsTruncated'):
+                        break
+                    continuation_token = response.get('NextContinuationToken')
+                
+                logger.info(f"Successfully deleted {deleted_count} objects from s3://{self.bucket_name}")
+                return deleted_count
+        except Exception as e:
+            logger.error(f"Failed to delete all objects from S3: {str(e)}")
+            raise
  

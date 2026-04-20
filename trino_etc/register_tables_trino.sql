@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.lenders (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/lenders/',
+    external_location = 's3a://zakis-parquet-storage/lenders/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.borrowers (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/borrowers/',
+    external_location = 's3a://zakis-parquet-storage/borrowers/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.loans (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/loans/',
+    external_location = 's3a://zakis-parquet-storage/loans/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.scheduled_repayments (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/scheduled_repayments/',
+    external_location = 's3a://zakis-parquet-storage/scheduled_repayments/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.actual_payments (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/actual_payments/',
+    external_location = 's3a://zakis-parquet-storage/actual_payments/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.collateral (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/collateral/',
+    external_location = 's3a://zakis-parquet-storage/collateral/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
@@ -151,7 +151,7 @@ CREATE TABLE IF NOT EXISTS hive.demo.collateral_valuation (
 )
 WITH (
     format = 'PARQUET',
-    external_location = 's3a://zakis-parquet-storage/FakeData/collateral_valuation/',
+    external_location = 's3a://zakis-parquet-storage/collateral_valuation/',
     partitioned_by = ARRAY['lender_id', 'year', 'month', 'day']
 );
 
