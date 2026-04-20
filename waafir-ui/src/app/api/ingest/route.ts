@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 
 export async function POST(req: NextRequest) {
+  console.log("--- /api/ingest HIT ---");
   const formData = await req.formData();
   const preset = formData.get('preset') as string;
   const file = formData.get('file') as File;
@@ -12,6 +13,8 @@ export async function POST(req: NextRequest) {
   const MASTER_API_KEY = process.env.MASTER_API_KEY || 'dog123';
   let DEMO_LENDER_API_KEY = (formData.get('api_key') as string) || process.env.DEMO_LENDER_API_KEY;
   let current_lender_id = formData.get('lender_id') as string;
+
+  console.log(`Ingest Details: preset=${preset}, type=${type}, lender_id=${current_lender_id}, api_key_present=${!!DEMO_LENDER_API_KEY}`);
 
   // 1. Create Lender if we don't have an API key or if requested
   if (!DEMO_LENDER_API_KEY && type === 'borrowers') {
@@ -89,6 +92,7 @@ export async function POST(req: NextRequest) {
       method: 'POST',
       headers,
       body: uploadFormData,
+      signal: AbortSignal.timeout(300000), // 5 minutes
     });
 
     const result = await response.json();

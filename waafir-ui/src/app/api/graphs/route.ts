@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { exec } from 'child_process';
-import { promisify } from 'util';
-
-const execPromise = promisify(exec);
+import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 
 export async function GET(req: NextRequest) {
   const lender_id = req.nextUrl.searchParams.get('lender_id');
@@ -15,27 +12,40 @@ export async function GET(req: NextRequest) {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   
-  const bucket = process.env.PARQUET_AWS_STORAGE_BUCKET || 'zakis-parquet-storage';
+  const bucket = process.env.NEXT_PUBLIC_PARQUET_AWS_STORAGE_BUCKET || 'zakis-parquet-storage';
   const graphs_path = `reporting/plotly_graphs/lender_id=${lender_id}/year=${year}/month=${month}/day=${day}/graphs.json`;
   
-  // Use boto3 to read the JSON file from S3
-  const pythonCommand = `import boto3, os, json; s3 = boto3.client('s3', endpoint_url=os.getenv('AWS_ENDPOINT_URL')); obj = s3.get_object(Bucket='${bucket}', Key='${graphs_path}'); print(obj['Body'].read().decode('utf-8'))`;
+  const s3Client = new S3Client({
+    region: process.env.NEXT_PUBLIC_AWS_REGION || 'eu-west-2',
+    endpoint: process.env.NEXT_PUBLIC_AWS_ENDPOINT_URL || 'http://localhost:9000',
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: process.env.NEXT_PUBLIC_AWS_ACCESS_KEY_ID || 'admin',
+      secretAccessKey: process.env.NEXT_PUBLIC_AWS_SECRET_ACCESS_KEY || 'password123',
+    },
+  });
 
   try {
-    const { stdout, stderr } = await execPromise(`docker exec demo-api python -c "${pythonCommand}"`);
-    
-    if (stderr && !stdout) {
-      return NextResponse.json({ error: stderr }, { status: 500 });
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: graphs_path,
+    });
+
+    const response = await s3Client.send(command);
+    const bodyContents = await response.Body?.transformToString();
+
+    if (!bodyContents) {
+      throw new Error("Empty body in S3 response");
     }
 
     try {
-      const data = JSON.parse(stdout);
+      const data = JSON.parse(bodyContents);
       return NextResponse.json(data);
     } catch (e) {
-      return NextResponse.json({ error: "Failed to parse Python output", output: stdout }, { status: 500 });
+      return NextResponse.json({ error: "Failed to parse JSON from S3", output: bodyContents.substring(0, 100) }, { status: 500 });
     }
   } catch (error: any) {
-    console.error('Error fetching graphs:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('Error fetching graphs from S3:', error);
+    return NextResponse.json({ error: error.message, path: graphs_path }, { status: 500 });
   }
 }
