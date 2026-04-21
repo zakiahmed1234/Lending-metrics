@@ -109,9 +109,17 @@ export default function DashboardPage() {
             Displaying results for Lender ID: <code className="font-bold text-slate-500">{lenderId}</code>
           </p>
         </div>
-        <button onClick={() => router.push('/')} className="flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-black">
-          <Home size={16} /> New Session
-        </button>
+        <div className="flex gap-4">
+          <button 
+            onClick={() => router.push(`/loans?lenderId=${lenderId}`)} 
+            className="flex items-center gap-2 text-sm font-bold bg-white border border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 transition-all shadow-sm"
+          >
+            <BarChart3 size={16} /> Loan Explorer
+          </button>
+          <button onClick={() => router.push('/')} className="flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-black">
+            <Home size={16} /> New Session
+          </button>
+        </div>
       </header>
 
       <div className="grid grid-cols-12 gap-8">
@@ -171,8 +179,15 @@ export default function DashboardPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loanState?.map((row, i) => (
-                <tr key={i} className="hover:bg-slate-50">
-                  <td className="p-4 font-mono text-slate-400 text-[10px]">{row.loan_id}</td>
+                <tr key={i} className="hover:bg-slate-50 group transition-colors">
+                  <td className="p-4">
+                    <button 
+                      onClick={() => router.push(`/loans?lenderId=${lenderId}&loanId=${row.loan_id}`)}
+                      className="font-mono text-slate-400 text-[10px] group-hover:text-black group-hover:font-bold transition-all text-left"
+                    >
+                      {row.loan_id}
+                    </button>
+                  </td>
                   <td className="p-4 text-right font-bold">{row.period_number}</td>
                   <td className="p-4 text-right font-mono">${Number(row.opening_principal).toFixed(2)}</td>
                   <td className="p-4 text-right font-mono font-bold">${Number(row.closing_principal).toFixed(2)}</td>

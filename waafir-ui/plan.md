@@ -9,6 +9,10 @@ plan:
 
 3) show loan state engine (make it clickable, each click opens a graph showing loan traj with phases highlighted)
 
+    - cut of long delinquency line after a few nodes
+    - highlight different phases
+    - 
+
 4) 4 - 6 dashboard things
 
     -instalment delinquency
