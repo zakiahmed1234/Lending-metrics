@@ -73,11 +73,40 @@ export default function LoanAnalysisPage() {
     return ids.filter(id => id.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [loanData, searchTerm]);
 
+  // DATA PROCESSING: Remove Month 1 and Truncate at 5-month flat streak
   const selectedLoanHistory = useMemo(() => {
     if (!selectedLoanId) return [];
-    return loanData
-      .filter(d => d.loan_id === selectedLoanId)
+    
+    // 1. Filter out Month 1 and sort
+    const fullHistory = loanData
+      .filter(d => d.loan_id === selectedLoanId && d.period_number > 1)
       .sort((a, b) => a.period_number - b.period_number);
+
+    const truncated = [];
+    let consecutiveFlat = 0;
+
+    for (let i = 0; i < fullHistory.length; i++) {
+      const current = fullHistory[i];
+      const prev = i > 0 ? fullHistory[i - 1] : null;
+
+      // If no prev (first visible month), we compare to its own Opening Principal
+      const isDown = prev 
+        ? current.closing_principal < prev.closing_principal 
+        : current.closing_principal < current.opening_principal;
+
+      if (!isDown) {
+        consecutiveFlat++;
+      } else {
+        consecutiveFlat = 0;
+      }
+
+      truncated.push(current);
+
+      // Break if we hit 5 months of no progress
+      if (consecutiveFlat >= 5) break;
+    }
+
+    return truncated;
   }, [selectedLoanId, loanData]);
 
   const chartData = useMemo(() => {
@@ -89,7 +118,7 @@ export default function LoanAnalysisPage() {
     traces.push({
       x: [null], y: [null],
       type: 'scatter', mode: 'lines+markers',
-      name: 'Balance Down',
+      name: 'Reducing Balance',
       line: { color: '#10b981', width: 4 },
       marker: { color: '#10b981', size: 8 },
       showlegend: true
@@ -98,69 +127,86 @@ export default function LoanAnalysisPage() {
     traces.push({
       x: [null], y: [null],
       type: 'scatter', mode: 'lines+markers',
-      name: 'Flat / Increase',
+      name: 'Flat / Stagnant',
       line: { color: '#ef4444', width: 4 },
       marker: { color: '#ef4444', size: 8 },
       showlegend: true
     });
 
-    // GEOMETRIC LINE LOGIC
-    for (let i = 1; i < selectedLoanHistory.length; i++) {
+    // GEOMETRIC SEGMENTS
+    for (let i = 0; i < selectedLoanHistory.length; i++) {
       const current = selectedLoanHistory[i];
-      const prev = selectedLoanHistory[i - 1];
+      const prev = i > 0 ? selectedLoanHistory[i - 1] : null;
 
-      // HARDCODED GEOMETRY: 
-      // If current value is lower than previous, it's green.
-      // If current value is same or higher, it's red.
-      const isDownward = current.closing_principal < prev.closing_principal;
-      const color = isDownward ? '#10b981' : '#ef4444';
+      if (prev) {
+        const isDown = current.closing_principal < prev.closing_principal;
+        const color = isDown ? '#10b981' : '#ef4444';
 
-      traces.push({
-        x: [prev.period_number, current.period_number],
-        y: [prev.closing_principal, current.closing_principal],
-        type: 'scatter',
-        mode: 'lines+markers',
-        hoverinfo: 'y',
-        showlegend: false,
-        line: { color: color, width: 4 },
-        marker: { color: color, size: 6 },
-      });
+        traces.push({
+          x: [prev.period_number, current.period_number],
+          y: [prev.closing_principal, current.closing_principal],
+          type: 'scatter',
+          mode: 'lines+markers',
+          hoverinfo: 'y',
+          showlegend: false,
+          line: { color: color, width: 4 },
+          marker: { color: color, size: 6 },
+        });
+      } else {
+        // Handle the first point in the shifted array
+        const isDown = current.closing_principal < current.opening_principal;
+        const color = isDown ? '#10b981' : '#ef4444';
+
+        traces.push({
+          x: [current.period_number],
+          y: [current.closing_principal],
+          type: 'scatter',
+          mode: 'markers',
+          hoverinfo: 'y',
+          showlegend: false,
+          marker: { color: color, size: 8 },
+        });
+      }
     }
 
     return traces;
   }, [selectedLoanHistory]);
 
-  if (status === 'loading') return <div className="flex items-center justify-center min-h-screen font-black uppercase">Loading...</div>;
+  if (status === 'loading') return <div className="flex items-center justify-center min-h-screen font-black uppercase text-slate-400">Processing Loan Trajectory...</div>;
 
   return (
-    <div className="max-w-7xl mx-auto py-12 px-6 font-sans bg-neutral-50 min-h-screen text-black">
-      <header className="mb-10 flex justify-between items-center">
+    <div className="max-w-7xl mx-auto py-12 px-6 font-sans bg-[#fcfcfc] min-h-screen text-black">
+      <header className="mb-10 flex justify-between items-end">
         <div>
-          <button onClick={() => router.push(`/dashboard?lenderId=${lenderId}`)} className="text-[10px] font-black text-slate-400 uppercase mb-2 block">
-            ← Back
+          <button onClick={() => router.push(`/dashboard?lenderId=${lenderId}`)} className="text-[10px] font-black text-slate-400 uppercase mb-2 block hover:text-black">
+            ← Dashboard
           </button>
-          <h1 className="text-4xl font-black uppercase tracking-tighter">Amortization Geometry</h1>
+          <h1 className="text-4xl font-black uppercase tracking-tighter leading-none">Slant Analysis</h1>
+          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-2">Excluding Initialization Period (Month 1)</p>
         </div>
       </header>
 
       <div className="grid grid-cols-12 gap-8">
         {/* Sidebar */}
         <div className="col-span-3">
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm mb-4">
-             <input 
-                type="text" 
-                placeholder="Search..."
-                className="w-full bg-slate-50 border-none rounded-xl py-2 px-4 text-[11px] font-bold mb-4"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            <div className="space-y-2 max-h-[60vh] overflow-auto custom-scrollbar">
+          <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm">
+             <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={14} />
+                <input 
+                    type="text" 
+                    placeholder="Search Loan ID..."
+                    className="w-full bg-slate-50 border-none rounded-xl py-2 pl-9 text-[11px] font-bold"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+             </div>
+            <div className="space-y-2 max-h-[60vh] overflow-auto custom-scrollbar pr-2">
               {filteredLoanIds.map(id => (
                 <button
                   key={id}
                   onClick={() => setSelectedLoanId(id)}
-                  className={`w-full text-left px-4 py-3 rounded-xl text-[11px] font-bold border-2 truncate ${
-                    selectedLoanId === id ? 'bg-black text-white border-black' : 'bg-slate-50 text-slate-500 border-transparent'
+                  className={`w-full text-left px-4 py-3 rounded-xl text-[11px] font-bold border-2 truncate transition-all ${
+                    selectedLoanId === id ? 'bg-black text-white border-black shadow-lg' : 'bg-slate-50 text-slate-500 border-transparent hover:border-slate-200'
                   }`}
                 >
                   {id}
@@ -170,29 +216,34 @@ export default function LoanAnalysisPage() {
           </div>
         </div>
 
-        {/* Chart Area */}
+        {/* Main Content */}
         <div className="col-span-9 space-y-6">
-          <div className="bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm h-[60vh]">
+          <div className="bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm h-[60vh] flex flex-col relative overflow-hidden">
             {selectedLoanId ? (
-              <Plot
-                data={chartData}
-                layout={{
-                  autosize: true,
-                  margin: { t: 20, b: 60, l: 60, r: 20 },
-                  paper_bgcolor: 'rgba(0,0,0,0)',
-                  plot_bgcolor: 'rgba(0,0,0,0)',
-                  font: { family: 'Inter, sans-serif', size: 10 },
-                  showlegend: true,
-                  legend: { orientation: 'h', y: -0.2, x: 0.5, xanchor: 'center' },
-                  xaxis: { title: 'MOB', gridcolor: '#f1f5f9', zeroline: false },
-                  yaxis: { title: 'BALANCE', gridcolor: '#f1f5f9', zeroline: false }
-                }}
-                useResizeHandler={true}
-                style={{ width: '100%', height: '100%' }}
-                config={{ displayModeBar: false, responsive: true }}
-              />
+              <div className="flex-1">
+                <Plot
+                    data={chartData}
+                    layout={{
+                        autosize: true,
+                        margin: { t: 20, b: 60, l: 60, r: 20 },
+                        paper_bgcolor: 'rgba(0,0,0,0)',
+                        plot_bgcolor: 'rgba(0,0,0,0)',
+                        font: { family: 'Inter, sans-serif', size: 10 },
+                        showlegend: true,
+                        legend: { orientation: 'h', y: -0.2, x: 0.5, xanchor: 'center' },
+                        xaxis: { title: 'MONTHS ON BOOK', gridcolor: '#f8fafc', zeroline: false },
+                        yaxis: { title: 'BALANCE', gridcolor: '#f8fafc', zeroline: false }
+                    }}
+                    useResizeHandler={true}
+                    style={{ width: '100%', height: '100%' }}
+                    config={{ displayModeBar: false, responsive: true }}
+                />
+              </div>
             ) : (
-              <div className="flex items-center justify-center h-full text-slate-300 font-black uppercase text-xs tracking-widest">Select a Loan</div>
+              <div className="flex-1 flex flex-col items-center justify-center text-slate-200 gap-4">
+                <TrendingDown size={64} />
+                <p className="font-black uppercase tracking-widest text-[10px]">Select a record from the registry</p>
+              </div>
             )}
           </div>
 
@@ -202,23 +253,26 @@ export default function LoanAnalysisPage() {
                 <thead className="bg-slate-50 text-slate-400 font-black uppercase tracking-widest border-b border-slate-100">
                   <tr>
                     <th className="px-8 py-4">Period</th>
-                    <th className="px-8 py-4 text-right">Closing Principal</th>
-                    <th className="px-8 py-4 text-center">Trend</th>
+                    <th className="px-8 py-4 text-right">Balance</th>
+                    <th className="px-8 py-4 text-center">Trend Geometry</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {selectedLoanHistory.map((row, i) => {
-                    const prev = i > 0 ? selectedLoanHistory[i-1] : row;
-                    const isDown = row.closing_principal < prev.closing_principal;
+                    const prev = i > 0 ? selectedLoanHistory[i-1] : null;
+                    const isDown = prev 
+                        ? row.closing_principal < prev.closing_principal 
+                        : row.closing_principal < row.opening_principal;
+                    
                     return (
-                      <tr key={i}>
+                      <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
                         <td className="px-8 py-4 font-black">Month {row.period_number}</td>
                         <td className={`px-8 py-4 text-right font-mono font-black ${isDown ? 'text-emerald-600' : 'text-red-500'}`}>
                           {currencyFormatter.format(row.closing_principal)}
                         </td>
                         <td className="px-8 py-4 text-center">
                           <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase ${isDown ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
-                            {isDown ? 'Downward' : 'Flat/Up'}
+                            {isDown ? 'Downward Slant' : 'Flat/Unpaid'}
                           </span>
                         </td>
                       </tr>
@@ -230,6 +284,12 @@ export default function LoanAnalysisPage() {
           )}
         </div>
       </div>
+
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+      `}</style>
     </div>
   );
 }

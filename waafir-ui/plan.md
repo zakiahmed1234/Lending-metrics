@@ -33,3 +33,4 @@ run metrics endpoint
 generate plotly endpoint
 
 
+cache computations
