@@ -16,8 +16,10 @@ export default function DashboardPage() {
 
   const [status, setStatus] = useState<Status>('loading');
   const [allGraphs, setAllGraphs] = useState<Record<string, any>>({});
-  const [selectedGraphKey, setSelectedGraphKey] = useState<string>('status_distribution');
+  const [selectedGraphKey, setSelectedGraphKey] = useState<string>('instalment_delinquency');
   const [loanState, setLoanState] = useState<any[] | null>(null);
+
+  const ALLOWED_GRAPHS = ['instalment_delinquency', 'score_prog', 'unique_borrower_delta', 'grade_dist'];
 
   useEffect(() => {
     if (!lenderId) {
@@ -115,11 +117,14 @@ export default function DashboardPage() {
       <div className="grid grid-cols-12 gap-8">
           <div className="col-span-3 space-y-2 max-h-[80vh] overflow-auto pr-2">
             <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-4 ml-2">Analytical Views</h3>
-            {Object.keys(allGraphs).sort().map(k => (
-              <button key={k} onClick={()=>setSelectedGraphKey(k)} className={`w-full text-left px-5 py-4 rounded-2xl text-xs font-black transition-all border-2 ${selectedGraphKey === k ? 'bg-black text-white border-black shadow-xl' : 'bg-white text-slate-500 border-transparent hover:border-slate-200'}`}>
-                {k.replace(/_/g, ' ').toUpperCase()}
-              </button>
-            ))}
+            {Object.keys(allGraphs)
+              .filter(k => ALLOWED_GRAPHS.includes(k))
+              .sort()
+              .map(k => (
+                <button key={k} onClick={()=>setSelectedGraphKey(k)} className={`w-full text-left px-5 py-4 rounded-2xl text-xs font-black transition-all border-2 ${selectedGraphKey === k ? 'bg-black text-white border-black shadow-xl' : 'bg-white text-slate-500 border-transparent hover:border-slate-200'}`}>
+                  {k.replace(/_/g, ' ').toUpperCase()}
+                </button>
+              ))}
           </div>
 
           <div className="col-span-9 bg-white p-8 rounded-3xl border border-slate-200 shadow-sm min-h-[60vh] flex flex-col">

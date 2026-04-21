@@ -11,6 +11,11 @@ plan:
 
 4) 4 - 6 dashboard things
 
+    -instalment delinquency
+    -score prog
+    -unique borrower delta
+    -grade dist
+
 5) sql injector page
 
 
