@@ -3,11 +3,21 @@
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Loader2, CheckCircle2, AlertCircle, Table as TableIcon, BarChart3, Home } from 'lucide-react';
+import { Loader2, AlertCircle, Table as TableIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import Navigation from '../components/Navigation';
+import { useData } from '../context/DataContext';
 
 const Plot = dynamic(() => import('react-plotly.js'), { ssr: false });
 
 type Status = 'pending' | 'loading' | 'success' | 'error';
+
+interface DelinquencyRecord {
+  loan_id: string;
+  period_number: number;
+  period_start: string;
+  days_past_due: number;
+  dpd_category: string;
+}
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -17,13 +27,16 @@ export default function DashboardPage() {
   const [status, setStatus] = useState<Status>('loading');
   const [allGraphs, setAllGraphs] = useState<Record<string, any>>({});
   const [selectedGraphKey, setSelectedGraphKey] = useState<string>('instalment_delinquency');
-  const [loanState, setLoanState] = useState<any[] | null>(null);
+  const [delinquencyData, setDelinquencyData] = useState<DelinquencyRecord[]>([]);
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
 
   const ALLOWED_GRAPHS = ['instalment_delinquency', 'score_prog', 'unique_borrower_delta', 'grade_dist'];
 
+  const { getGraphData, getDelinquencyData } = useData();
+
   useEffect(() => {
     if (!lenderId) {
-      // Redirect if no lenderId is provided
       router.push('/');
       return;
     }
@@ -31,38 +44,13 @@ export default function DashboardPage() {
     const loadDashboardData = async () => {
       setStatus('loading');
       try {
-        // Attempt to load graphs, try up to N times
-        let graphData = null;
-        for (let i = 0; i < 15; i++) { // Poll for ~75 seconds
-          const graphRes = await fetch(`/api/graphs?lender_id=${lenderId}`);
-          if (graphRes.ok) {
-            graphData = await graphRes.json();
-            if (graphData && !graphData.error) {
-              break; // Success
-            }
-          }
-          await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5s before retrying
-        }
+        const [graphJson, delinqJson] = await Promise.all([
+          getGraphData(lenderId),
+          getDelinquencyData(lenderId)
+        ]);
 
-        if (!graphData || graphData.error) {
-          throw new Error('Failed to fetch graph data after multiple attempts.');
-        }
-
-        const parsed: Record<string, any> = {};
-        Object.entries(graphData).forEach(([k, v]) => {
-          parsed[k] = typeof v === 'string' ? JSON.parse(v) : v;
-        });
-        setAllGraphs(parsed);
-
-        // Load loan state table
-        const tableRes = await fetch(`/api/debug-parquet?lender_id=${lenderId}`);
-        const tableData = await tableRes.json();
-        if (tableData && !tableData.error) {
-          setLoanState(tableData);
-        } else {
-          throw new Error('Failed to fetch loan state table.');
-        }
-
+        setAllGraphs(graphJson);
+        setDelinquencyData(delinqJson);
         setStatus('success');
       } catch (e: any) {
         console.error(e);
@@ -71,7 +59,10 @@ export default function DashboardPage() {
     };
 
     loadDashboardData();
-  }, [lenderId, router]);
+  }, [lenderId, router, getGraphData, getDelinquencyData]);
+
+  const paginatedDelinquency = delinquencyData.slice(page * pageSize, (page + 1) * pageSize);
+  const totalPages = Math.ceil(delinquencyData.length / pageSize);
 
   if (status === 'loading') {
     return (
@@ -91,7 +82,6 @@ export default function DashboardPage() {
         <AlertCircle size={48} />
         <div className="text-center">
           <h1 className="text-xl font-black uppercase">Pipeline Failed</h1>
-          <p className="font-medium">Could not retrieve analytics data. Please try again.</p>
           <button onClick={() => router.push('/')} className="mt-6 bg-red-600 text-white px-6 py-2 rounded-lg font-bold">
             Start Over
           </button>
@@ -102,24 +92,11 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto py-12 px-6 font-sans">
-       <header className="mb-10 flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight">Analytics Dashboard</h1>
-          <p className="text-slate-400 font-medium">
-            Displaying results for Lender ID: <code className="font-bold text-slate-500">{lenderId}</code>
-          </p>
-        </div>
-        <div className="flex gap-4">
-          <button 
-            onClick={() => router.push(`/loans?lenderId=${lenderId}`)} 
-            className="flex items-center gap-2 text-sm font-bold bg-white border border-slate-200 px-4 py-2 rounded-xl hover:bg-slate-50 transition-all shadow-sm"
-          >
-            <BarChart3 size={16} /> Loan Explorer
-          </button>
-          <button onClick={() => router.push('/')} className="flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-black">
-            <Home size={16} /> New Session
-          </button>
-        </div>
+      <Navigation lenderId={lenderId} activePath="dashboard" />
+      
+      <header className="mb-10">
+        <h1 className="text-3xl font-black uppercase tracking-tight">Analytics Dashboard</h1>
+        <p className="text-slate-400 font-medium">Lender ID: {lenderId}</p>
       </header>
 
       <div className="grid grid-cols-12 gap-8">
@@ -159,42 +136,47 @@ export default function DashboardPage() {
           </div>
       </div>
       
-      {/* Loan State Table */}
-      <div className="mt-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-6 border-b">
-          <h3 className="font-black text-lg flex items-center gap-2">
-            <TableIcon size={20} />
-            Full Recursive State Engine Output
+      {/* Delinquency Table */}
+      <div className="mt-8 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <h3 className="font-black uppercase text-xs tracking-widest flex items-center gap-2">
+            <TableIcon size={16} /> Instalment Delinquency Audit
           </h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase">Page {page + 1} of {totalPages}</p>
         </div>
-        <div className="overflow-auto max-h-[600px]">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-white z-10 shadow-sm">
-              <tr className="text-slate-500 uppercase font-bold tracking-wider">
-                <th className="p-4">Loan ID</th>
-                <th className="p-4 text-right">MOB</th>
-                <th className="p-4 text-right">Opening Bal</th>
-                <th className="p-4 text-right">Closing Bal</th>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[10px]">
+            <thead>
+              <tr className="bg-slate-50 text-slate-500 font-black uppercase tracking-widest border-b border-slate-100">
+                <th className="px-6 py-5">Loan ID</th>
+                <th className="px-6 py-5">Period</th>
+                <th className="px-6 py-5 text-center">Category</th>
+                <th className="px-6 py-5 text-right">Days Past Due</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loanState?.map((row, i) => (
-                <tr key={i} className="hover:bg-slate-50 group transition-colors">
-                  <td className="p-4">
-                    <button 
-                      onClick={() => router.push(`/loans?lenderId=${lenderId}&loanId=${row.loan_id}`)}
-                      className="font-mono text-slate-400 text-[10px] group-hover:text-black group-hover:font-bold transition-all text-left"
-                    >
-                      {row.loan_id}
-                    </button>
+            <tbody className="divide-y divide-slate-50">
+              {paginatedDelinquency.map((row, i) => (
+                <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                  <td className="px-6 py-4 font-mono text-slate-400">{row.loan_id}</td>
+                  <td className="px-6 py-4 font-black">Month {row.period_number}</td>
+                  <td className="px-6 py-4 text-center">
+                    <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase ${
+                      row.days_past_due > 0 ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
+                    }`}>
+                      {row.dpd_category}
+                    </span>
                   </td>
-                  <td className="p-4 text-right font-bold">{row.period_number}</td>
-                  <td className="p-4 text-right font-mono">${Number(row.opening_principal).toFixed(2)}</td>
-                  <td className="p-4 text-right font-mono font-bold">${Number(row.closing_principal).toFixed(2)}</td>
+                  <td className={`px-6 py-4 text-right font-black ${row.days_past_due > 0 ? 'text-red-600' : 'text-slate-400'}`}>
+                    {row.days_past_due} DPD
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="p-4 bg-slate-50/30 border-t border-slate-100 flex justify-end gap-2">
+          <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0} className="p-2 bg-white border border-slate-200 rounded-xl disabled:opacity-30 transition-all"><ChevronLeft size={16} /></button>
+          <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="p-2 bg-white border border-slate-200 rounded-xl disabled:opacity-30 transition-all"><ChevronRight size={16} /></button>
         </div>
       </div>
     </div>

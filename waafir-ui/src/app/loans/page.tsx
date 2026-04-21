@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Loader2, AlertCircle, Home, ArrowLeft, TrendingDown, Calendar, CreditCard, Search } from 'lucide-react';
+import { Loader2, TrendingDown, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import Navigation from '../components/Navigation';
+import { useData } from '../context/DataContext';
 
 const Plot = dynamic(() => import('react-plotly.js'), { ssr: false });
 
@@ -17,6 +19,14 @@ interface LoanRecord {
   interest_accrued: number;
   total_payment_made: number;
   [key: string]: any;
+}
+
+interface DelinquencyRecord {
+  loan_id: string;
+  period_number: number;
+  period_start: string;
+  days_past_due: number;
+  dpd_category: string;
 }
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
@@ -36,6 +46,13 @@ export default function LoanAnalysisPage() {
   const [selectedLoanId, setSelectedLoanId] = useState<string | null>(loanIdFromParams);
   const [searchTerm, setSearchTerm] = useState('');
 
+  // Delinquency Table State
+  const [delinquencyData, setDelinquencyData] = useState<DelinquencyRecord[]>([]);
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
+
+  const { getLoanData, getDelinquencyData } = useData();
+
   useEffect(() => {
     if (loanIdFromParams && !selectedLoanId) {
       setSelectedLoanId(loanIdFromParams);
@@ -48,24 +65,24 @@ export default function LoanAnalysisPage() {
       return;
     }
 
-    const fetchLoanState = async () => {
+    const fetchData = async () => {
       setStatus('loading');
       try {
-        const res = await fetch(`/api/debug-parquet?lender_id=${lenderId}`);
-        const data = await res.json();
-        if (data && !data.error) {
-          setLoanData(data);
-          setStatus('success');
-        } else {
-          throw new Error(data.error || 'Failed to fetch');
-        }
+        const [loanJson, delinqJson] = await Promise.all([
+          getLoanData(lenderId),
+          getDelinquencyData(lenderId)
+        ]);
+
+        setLoanData(loanJson);
+        setDelinquencyData(delinqJson);
+        setStatus('success');
       } catch (e) {
         console.error(e);
         setStatus('error');
       }
     };
-    fetchLoanState();
-  }, [lenderId, router]);
+    fetchData();
+  }, [lenderId, router, getLoanData, getDelinquencyData]);
 
   const filteredLoanIds = useMemo(() => {
     const ids = Array.from(new Set(loanData.map(d => d.loan_id))).sort();
@@ -73,11 +90,9 @@ export default function LoanAnalysisPage() {
     return ids.filter(id => id.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [loanData, searchTerm]);
 
-  // DATA PROCESSING: Remove Month 1 and Truncate at 5-month flat streak
   const selectedLoanHistory = useMemo(() => {
     if (!selectedLoanId) return [];
     
-    // 1. Filter out Month 1 and sort
     const fullHistory = loanData
       .filter(d => d.loan_id === selectedLoanId && d.period_number > 1)
       .sort((a, b) => a.period_number - b.period_number);
@@ -89,7 +104,6 @@ export default function LoanAnalysisPage() {
       const current = fullHistory[i];
       const prev = i > 0 ? fullHistory[i - 1] : null;
 
-      // If no prev (first visible month), we compare to its own Opening Principal
       const isDown = prev 
         ? current.closing_principal < prev.closing_principal 
         : current.closing_principal < current.opening_principal;
@@ -101,8 +115,6 @@ export default function LoanAnalysisPage() {
       }
 
       truncated.push(current);
-
-      // Break if we hit 5 months of no progress
       if (consecutiveFlat >= 5) break;
     }
 
@@ -133,7 +145,6 @@ export default function LoanAnalysisPage() {
       showlegend: true
     });
 
-    // GEOMETRIC SEGMENTS
     for (let i = 0; i < selectedLoanHistory.length; i++) {
       const current = selectedLoanHistory[i];
       const prev = i > 0 ? selectedLoanHistory[i - 1] : null;
@@ -153,7 +164,6 @@ export default function LoanAnalysisPage() {
           marker: { color: color, size: 6 },
         });
       } else {
-        // Handle the first point in the shifted array
         const isDown = current.closing_principal < current.opening_principal;
         const color = isDown ? '#10b981' : '#ef4444';
 
@@ -172,22 +182,21 @@ export default function LoanAnalysisPage() {
     return traces;
   }, [selectedLoanHistory]);
 
+  const paginatedDelinquency = delinquencyData.slice(page * pageSize, (page + 1) * pageSize);
+  const totalPages = Math.ceil(delinquencyData.length / pageSize);
+
   if (status === 'loading') return <div className="flex items-center justify-center min-h-screen font-black uppercase text-slate-400">Processing Loan Trajectory...</div>;
 
   return (
     <div className="max-w-7xl mx-auto py-12 px-6 font-sans bg-[#fcfcfc] min-h-screen text-black">
-      <header className="mb-10 flex justify-between items-end">
-        <div>
-          <button onClick={() => router.push(`/dashboard?lenderId=${lenderId}`)} className="text-[10px] font-black text-slate-400 uppercase mb-2 block hover:text-black">
-            ← Dashboard
-          </button>
-          <h1 className="text-4xl font-black uppercase tracking-tighter leading-none">Slant Analysis</h1>
-          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-2">Excluding Initialization Period (Month 1)</p>
-        </div>
+      <Navigation lenderId={lenderId} activePath="loans" />
+
+      <header className="mb-10">
+        <h1 className="text-4xl font-black uppercase tracking-tighter leading-none">Slant Analysis</h1>
+        <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-2">Loan Portfolio Trajectory & Delinquency Audit</p>
       </header>
 
       <div className="grid grid-cols-12 gap-8">
-        {/* Sidebar */}
         <div className="col-span-3">
           <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm">
              <div className="relative mb-4">
@@ -200,7 +209,7 @@ export default function LoanAnalysisPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
              </div>
-            <div className="space-y-2 max-h-[60vh] overflow-auto custom-scrollbar pr-2">
+            <div className="space-y-2 max-h-[40vh] overflow-auto custom-scrollbar pr-2">
               {filteredLoanIds.map(id => (
                 <button
                   key={id}
@@ -216,9 +225,8 @@ export default function LoanAnalysisPage() {
           </div>
         </div>
 
-        {/* Main Content */}
         <div className="col-span-9 space-y-6">
-          <div className="bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm h-[60vh] flex flex-col relative overflow-hidden">
+          <div className="bg-white p-8 rounded-[2rem] border border-slate-200 shadow-sm h-[40vh] flex flex-col relative overflow-hidden">
             {selectedLoanId ? (
               <div className="flex-1">
                 <Plot
@@ -247,41 +255,44 @@ export default function LoanAnalysisPage() {
             )}
           </div>
 
-          {selectedLoanId && (
-            <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden shadow-sm">
-              <table className="w-full text-left text-[11px]">
-                <thead className="bg-slate-50 text-slate-400 font-black uppercase tracking-widest border-b border-slate-100">
-                  <tr>
-                    <th className="px-8 py-4">Period</th>
-                    <th className="px-8 py-4 text-right">Balance</th>
-                    <th className="px-8 py-4 text-center">Trend Geometry</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
-                  {selectedLoanHistory.map((row, i) => {
-                    const prev = i > 0 ? selectedLoanHistory[i-1] : null;
-                    const isDown = prev 
-                        ? row.closing_principal < prev.closing_principal 
-                        : row.closing_principal < row.opening_principal;
-                    
-                    return (
-                      <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
-                        <td className="px-8 py-4 font-black">Month {row.period_number}</td>
-                        <td className={`px-8 py-4 text-right font-mono font-black ${isDown ? 'text-emerald-600' : 'text-red-500'}`}>
-                          {currencyFormatter.format(row.closing_principal)}
-                        </td>
-                        <td className="px-8 py-4 text-center">
-                          <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase ${isDown ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
-                            {isDown ? 'Downward Slant' : 'Flat/Unpaid'}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <div className="bg-white rounded-[2rem] border border-slate-200 overflow-hidden shadow-sm">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+              <h3 className="font-black uppercase text-xs tracking-widest">Instalment Delinquency Table</h3>
+              <p className="text-[10px] font-bold text-slate-400 uppercase">Page {page + 1} of {totalPages}</p>
             </div>
-          )}
+            <table className="w-full text-left text-[10px]">
+              <thead className="bg-slate-50 text-slate-400 font-black uppercase tracking-widest border-b border-slate-100">
+                <tr>
+                  <th className="px-8 py-4">Loan ID</th>
+                  <th className="px-8 py-4">Period</th>
+                  <th className="px-8 py-4">Category</th>
+                  <th className="px-8 py-4 text-right">Days Past Due</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {paginatedDelinquency.map((row, i) => (
+                  <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
+                    <td className="px-8 py-4 font-mono text-slate-400">{row.loan_id}</td>
+                    <td className="px-8 py-4 font-black">Month {row.period_number}</td>
+                    <td className="px-8 py-4">
+                      <span className={`px-2 py-1 rounded-full text-[8px] font-black uppercase ${
+                        row.days_past_due > 0 ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'
+                      }`}>
+                        {row.dpd_category}
+                      </span>
+                    </td>
+                    <td className={`px-8 py-4 text-right font-black ${row.days_past_due > 0 ? 'text-red-600' : 'text-slate-400'}`}>
+                      {row.days_past_due} DPD
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="p-4 bg-slate-50/30 border-t border-slate-100 flex justify-end gap-2">
+              <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0} className="p-2 bg-white border border-slate-200 rounded-xl disabled:opacity-30"><ChevronLeft size={16}/></button>
+              <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="p-2 bg-white border border-slate-200 rounded-xl disabled:opacity-30"><ChevronRight size={16}/></button>
+            </div>
+          </div>
         </div>
       </div>
 
