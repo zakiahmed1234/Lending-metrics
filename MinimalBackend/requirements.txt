@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+duckdb
+pandas
+plotly
+python-multipart
+python-dotenv
