@@ -1,33 +1,28 @@
-# Version control
-.git
-.gitignore
+# Exclude Frontend from Backend Docker Build
+waafir-ui/
+**/node_modules/
+**/.next/
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
+# Exclude Local Python Env
 venv/
 .venv/
-.pytest_cache/
-.tox/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
 
-# Logs and Temp
-*.log
+# Exclude Git & Docs
+.git/
+.gitignore
+.github/
+.vscode/
+README.md
+AGENTS.md
+CLAUDE.md
+plan.md
+
+# Exclude Temporary Storage
 duckdb_tmp/
-.ipynb_checkpoints/
-
-# Data and Assets (Not needed in Backend image based on Dockerfile)
-FakeData/
-loan_state.csv
-waafir-ui/
-
-# Node.js
-node_modules/
-.next/
-out/
-build/
-
-# Docker specific
-Dockerfile
-docker-compose*.yml
-.dockerignore
+.pytest_cache/
+*.log
+*.bak

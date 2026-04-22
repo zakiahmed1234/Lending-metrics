@@ -12,3 +12,5 @@ htmlcov/
 .env
 venv/
 env/
+.env
+.env.local

@@ -1,9 +1,8 @@
 /* in this we deduce the status distrubtion over vintage. In particular, for a specific origination month, we record the first 12 months, and for every month we list all loans along with their respective status. We then range over origination month */
 
 WITH mob_series AS (
-    -- In Athena, UNNEST must be in the FROM clause
-    SELECT mob
-    FROM UNNEST(sequence(0, 12)) AS t(mob)
+    SELECT range as mob
+    FROM range(0, 13)
 ),
 
 loan_base AS (
@@ -13,9 +12,9 @@ loan_base AS (
         CAST(DATE_TRUNC('month', CAST(l.origination_date AS DATE)) AS DATE) AS vintage,
         l.loan_status AS current_final_status,
         m.mob,
-        CAST(date_add('month', m.mob, CAST(l.origination_date AS DATE)) AS DATE) AS observation_month
+        CAST(CAST(l.origination_date AS DATE) + (m.mob * INTERVAL '1 month') AS DATE) AS observation_month
     FROM loans l
-    CROSS JOIN mob_series m -- Moved UP before the WHERE clause
+    CROSS JOIN mob_series m
     WHERE
         l.lender_id = ${lender_id}
         AND (
@@ -60,7 +59,7 @@ SELECT
              AND b.observation_month > p.last_pay_date THEN 'PaidOff'
         
         WHEN b.current_final_status = 'Defaulted' 
-             AND b.observation_month >= date_add('month', 3, p.last_pay_date) THEN 'Defaulted'
+             AND b.observation_month >= CAST(p.last_pay_date AS DATE) + INTERVAL '3 months' THEN 'Defaulted'
         
         ELSE 'Active'
     END AS status_at_mob

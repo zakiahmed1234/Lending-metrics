@@ -45,6 +45,7 @@ CREATE OR REPLACE TEMP VIEW loan_state AS
 WITH RECURSIVE balance_engine AS (
     SELECT
         l.loan_id,
+        l.lender_id,
         c.period_number,
         c.period_start,
         l.loan_amount::DOUBLE AS opening_principal,
@@ -59,6 +60,7 @@ WITH RECURSIVE balance_engine AS (
 
     SELECT
         b.loan_id,
+        b.lender_id,
         c.period_number,
         c.period_start,
         b.closing_principal AS opening_principal,
@@ -78,5 +80,10 @@ WITH RECURSIVE balance_engine AS (
     LEFT JOIN transactions_by_period p ON b.loan_id = p.loan_id AND c.period_start = p.period_start
     WHERE b.closing_principal > 0.01 
 )
-SELECT * FROM balance_engine;
+SELECT 
+    *,
+    YEAR(CAST(period_start AS DATE)) as year,
+    MONTH(CAST(period_start AS DATE)) as month,
+    DAY(CAST(period_start AS DATE)) as day
+FROM balance_engine;
 
