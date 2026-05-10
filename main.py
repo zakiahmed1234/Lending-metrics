@@ -229,7 +229,7 @@ def load_data(lender_id="L1"):
         # Ensure lender_id is consistent
         db.execute(f"UPDATE {table_name} SET lender_id = '{lender_id}' WHERE lender_id IS NULL OR lender_id = ''")
         
-        date_col = next((c for c in ['origination_date', 'payment_date', 'actual_payment_date', 'scheduled_instalment_date', 'created_at'] if c in cols), None)
+        date_col = next((c for c in ['origination_date', 'payment_date', 'actual_payment_date', 'scheduled_instalment_date', 'created_at', 'valuation_date'] if c in cols), None)
         if date_col and 'year' not in cols:
             db.execute(f"ALTER TABLE {table_name} ADD COLUMN year INTEGER")
             db.execute(f"ALTER TABLE {table_name} ADD COLUMN month INTEGER")

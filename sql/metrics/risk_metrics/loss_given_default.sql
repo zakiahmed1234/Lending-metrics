@@ -96,7 +96,6 @@ JOIN latest_loan_state ls
 LEFT JOIN collateral c
     ON l.loan_id = c.loan_id
     AND c.lender_id = ${lender_id}
-    AND (c.year, c.month, c.day) BETWEEN (${start_year}, ${start_month}, ${start_day}) AND (${end_year}, ${end_month}, ${end_day})
 LEFT JOIN latest_collateral_valuation cv
     ON c.collateral_id = cv.collateral_id
     AND cv.recent_rank = 1

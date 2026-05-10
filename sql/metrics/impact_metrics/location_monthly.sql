@@ -23,16 +23,6 @@ WHERE
         (l.year = ${end_year} AND l.month < ${end_month}) OR
         (l.year = ${end_year} AND l.month = ${end_month} AND l.day <= ${end_day})
     )
-    AND (
-        b.year > ${start_year} OR
-        (b.year = ${start_year} AND b.month > ${start_month}) OR
-        (b.year = ${start_year} AND b.month = ${start_month} AND b.day >= ${start_day})
-    )
-    AND (
-        b.year < ${end_year} OR
-        (b.year = ${end_year} AND b.month < ${end_month}) OR
-        (b.year = ${end_year} AND b.month = ${end_month} AND b.day <= ${end_day})
-    )
 -- We only look at 'Approved' or 'Disbursed' loans to ensure we're measuring actual impact
 GROUP BY 1, 2, 3
 ORDER BY 1 DESC, 2 DESC;
